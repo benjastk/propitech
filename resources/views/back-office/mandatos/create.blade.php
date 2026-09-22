@@ -64,6 +64,8 @@
                 document.getElementById("estadoCivilPropietario").value = respuesta['estadoCivil'];
                 document.getElementById("nacionalidadPropietario").value = respuesta['nacionalidad'];
                 document.getElementById("profesionPropietario").value = respuesta['profesion'];
+                document.getElementById("giroPropietario").value = respuesta['giro'] ?? '';
+                document.getElementById("razonSocialFacturaPropietario").value = respuesta['razonSocialFactura'] ?? '';
                 document.getElementById("direccionPropietario").value = respuesta['direccion'] + ' ' + respuesta['numero'];
                 document.getElementById("comunaPropietario").value = respuesta['nombreComuna'];
                 document.getElementById("regionPropietario").value = respuesta['nombreRegion'];

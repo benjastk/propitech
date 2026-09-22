@@ -17,6 +17,8 @@ class MandatoAdministracion extends Model
         'nombrePropietario',
         'apellidoPropietario',
         'rutPropietario',
+        'giroPropietario',
+        'razonSocialFacturaPropietario',
         'nacionalidadPropietario',
         'estadoCivilPropietario',
         'profesionPropietario',

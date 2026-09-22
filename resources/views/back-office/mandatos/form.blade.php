@@ -156,6 +156,23 @@
             @endif
         </div>
         <div class="form-group col-lg-6 col-md-6 col-sm-12">
+            <label>Giro (para facturación)</label>
+            @if(!isset($mandato->giroPropietario))
+                <input type="text" id="giroPropietario" name="giroPropietario" class="form-control" value="{{ old('giroPropietario') }}" readonly>
+            @else
+                <input type="text" id="giroPropietario" name="giroPropietario" class="form-control" value="{{ $mandato->giroPropietario }}" readonly>
+            @endif
+        </div>
+        <div class="form-group col-lg-6 col-md-6 col-sm-12">
+            <label>Razón social (solo si es distinta de nombre y apellido)</label>
+            @if(!isset($mandato->razonSocialFacturaPropietario))
+                <input type="text" id="razonSocialFacturaPropietario" name="razonSocialFacturaPropietario" class="form-control" value="{{ old('razonSocialFacturaPropietario') }}" readonly>
+            @else
+                <input type="text" id="razonSocialFacturaPropietario" name="razonSocialFacturaPropietario" class="form-control" value="{{ $mandato->razonSocialFacturaPropietario }}" readonly>
+            @endif
+        </div>
+        <small class="col-lg-12 text-muted">Giro y razón social se editan en la ficha del Usuario (propietario); aquí se autocompletan al ingresar el RUT.</small>
+        <div class="form-group col-lg-6 col-md-6 col-sm-12">
             <label>Direccion</label>
             @if(!isset( $mandato->direccionPropietario))
                 <input type="text" id="direccionPropietario" name="direccionPropietario" class="form-control" value="{{ old('direccionPropietario') }}" readonly >

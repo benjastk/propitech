@@ -41,6 +41,8 @@ class User extends Authenticatable
         'nacionalidad',
         'estadoCivil',
         'profesion',
+        'giro',
+        'razonSocialFactura',
         'webClient',
         'aceptoTerminos',
         'tokenParaActivacion',

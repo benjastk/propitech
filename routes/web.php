@@ -224,6 +224,16 @@ Route::prefix('mantenciones')->group(function () {
     Route::get('/', 'MantencionPropiedadController@index');
     Route::post('/guardar-mantencion', 'MantencionPropiedadController@save');
 });
+Route::prefix('dte')->group(function () {
+    Route::get('/configuracion', 'DteConfiguracionController@index')->name('dte.configuracion');
+    Route::post('/configuracion/certificado', 'DteConfiguracionController@storeCertificado')->name('dte.configuracion.certificado');
+    Route::post('/configuracion/caf', 'DteConfiguracionController@storeCaf')->name('dte.configuracion.caf');
+
+    Route::post('/emitir', 'DteEmisionController@emitir')->name('dte.emitir');
+    Route::post('/{id}/enviar-sii', 'DteEmisionController@enviarSii')->name('dte.enviarSii');
+    Route::post('/{id}/consultar-estado', 'DteEmisionController@consultarEstado')->name('dte.consultarEstado');
+    Route::get('/{id}/xml', 'DteEmisionController@descargarXml')->name('dte.descargarXml');
+});
 
 Route::get('/yapo/auth', 'Api\IntegracionYapoController@auth');
 Route::get('/yapo/auth/get-token', 'Api\IntegracionYapoController@getToken');

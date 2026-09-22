@@ -61,6 +61,8 @@
                 document.getElementById("apellidoPropietario").value = respuesta['apellido'];
                 document.getElementById("correoPropietario").value = respuesta['email'];
                 document.getElementById("numeroPropietario").value = respuesta['telefono'];
+                document.getElementById("giroPropietario").value = respuesta['giro'] ?? '';
+                document.getElementById("razonSocialFacturaPropietario").value = respuesta['razonSocialFactura'] ?? '';
                 document.getElementById("direccionPropietario").value = respuesta['direccion'];
             },
             error: function(err) {

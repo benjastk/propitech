@@ -115,6 +115,25 @@
     </div>
     <br>
     <div class="row">
+        <div class="col-lg-6 col-md-6 col-sm-12">
+        <label>Giro (para facturación electrónica)</label>
+            @if(!isset($usuario->giro))
+                <input type="text" name="giro" value="{{old('giro')}}" class="form-control" placeholder="Giro">
+            @else
+                <input type="text" name="giro" value="{{ $usuario->giro }}" class="form-control" placeholder="Giro">
+            @endif
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-12">
+        <label>Razón social (solo si es distinta de nombre y apellido)</label>
+            @if(!isset($usuario->razonSocialFactura))
+                <input type="text" name="razonSocialFactura" value="{{old('razonSocialFactura')}}" class="form-control" placeholder="Razón social">
+            @else
+                <input type="text" name="razonSocialFactura" value="{{ $usuario->razonSocialFactura }}" class="form-control" placeholder="Razón social">
+            @endif
+        </div>
+    </div>
+    <br>
+    <div class="row">
         <div class="col-lg-3 col-md-3 col-sm-12">
             <div class="form-group row">
                 <div class="col-md-12">

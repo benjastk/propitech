@@ -52,7 +52,7 @@ class DataGeneralController extends Controller
     public function buscarUsuario(Request $request)
     {
         if($request->ajax()){
-            $usuario = User::select('users.id', 'users.rut', 'users.numeroSerie', 'users.name', 'users.apellido', 'users.email', 'users.telefono', 'users.nacionalidad', 'users.estadoCivil', 'users.direccion', 'region.nombre as nombreRegion', 'comuna.nombre as nombreComuna')
+            $usuario = User::select('users.id', 'users.rut', 'users.numeroSerie', 'users.name', 'users.apellido', 'users.email', 'users.telefono', 'users.nacionalidad', 'users.estadoCivil', 'users.direccion', 'users.giro', 'users.razonSocialFactura', 'region.nombre as nombreRegion', 'comuna.nombre as nombreComuna')
                         ->join('region', 'region.id', '=', 'users.idRegion')
                         ->join('comuna', 'comuna.id', '=', 'users.idComuna')
                         ->where('users.rut', '=', $request->all())
@@ -65,8 +65,8 @@ class DataGeneralController extends Controller
     public function buscarUsuarioPropietario(Request $request)
     {
         if($request->ajax()){
-            $usuario = User::select('users.id', 'users.rut', 'users.numeroSerie', 'users.name', 'users.apellido', 'users.email', 'users.telefono', 
-            'users.nacionalidad', 'users.estadoCivil', 'users.direccion', 'users.profesion', 'users.numero', 'region.nombre as nombreRegion', 
+            $usuario = User::select('users.id', 'users.rut', 'users.numeroSerie', 'users.name', 'users.apellido', 'users.email', 'users.telefono',
+            'users.nacionalidad', 'users.estadoCivil', 'users.direccion', 'users.profesion', 'users.numero', 'users.giro', 'users.razonSocialFactura', 'region.nombre as nombreRegion',
             'comuna.nombre as nombreComuna')
             ->leftjoin('region', 'region.id', '=', 'users.idRegion')
             ->leftjoin('comuna', 'comuna.id', '=', 'users.idComuna')
