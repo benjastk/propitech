@@ -70,7 +70,83 @@
                                         </div>
                                     </div>
                                     <div class="col-5 align-self-end">
-                                        <img src="images/login-navidad.svg" alt="Casa nevada con árbol de navidad" class="img-fluid">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" class="img-fluid d-block" style="width:100%;height:auto" role="img" aria-label="Casa nevada con árbol de navidad">
+                                          <!-- luna y estrellas -->
+                                          <circle cx="190" cy="22" r="10" fill="#f6f1d3" opacity=".9"/>
+                                          <g fill="#ffffff">
+                                            <circle cx="30" cy="18" r="1.2"/><circle cx="70" cy="10" r="1"/><circle cx="120" cy="16" r="1.3"/>
+                                            <circle cx="160" cy="8" r="1"/><circle cx="12" cy="45" r="1"/><circle cx="208" cy="50" r="1.1"/>
+                                          </g>
+                                        
+                                          <!-- suelo nevado -->
+                                          <path d="M0 118 Q40 108 85 116 T170 112 T220 116 V140 H0 Z" fill="#ffffff"/>
+                                          <path d="M0 124 Q55 116 110 124 T220 122 V140 H0 Z" fill="#e3eef9"/>
+                                        
+                                          <!-- casa -->
+                                          <rect x="98" y="72" width="70" height="46" fill="#c94a3d"/>
+                                          <rect x="98" y="72" width="70" height="46" fill="url(#ladrillo)" opacity=".18"/>
+                                          <!-- chimenea + humo -->
+                                          <rect x="148" y="44" width="10" height="20" fill="#8e3329"/>
+                                          <rect x="146" y="41" width="14" height="5" rx="2" fill="#ffffff"/>
+                                          <path d="M153 38 q-6 -6 0 -11 q6 -5 0 -11" stroke="#ffffff" stroke-width="2.5" fill="none" opacity=".6" stroke-linecap="round"/>
+                                          <!-- techo -->
+                                          <polygon points="90,74 133,42 176,74" fill="#2c3e50"/>
+                                          <path d="M88 75 L133 40 L178 75 Q172 80 166 76 Q160 81 154 76 Q147 81 140 76 Q133 81 126 76 Q119 81 112 76 Q105 81 99 76 Q93 80 88 75 Z" fill="#ffffff"/>
+                                          <!-- luces en el alero -->
+                                          <g>
+                                            <circle cx="100" cy="80" r="2" fill="#f1c40f"/><circle cx="110" cy="81" r="2" fill="#2ecc71"/>
+                                            <circle cx="120" cy="81" r="2" fill="#e74c3c"/><circle cx="130" cy="81" r="2" fill="#f1c40f"/>
+                                            <circle cx="140" cy="81" r="2" fill="#2ecc71"/><circle cx="150" cy="81" r="2" fill="#e74c3c"/>
+                                            <circle cx="160" cy="81" r="2" fill="#f1c40f"/>
+                                          </g>
+                                          <!-- ventanas iluminadas -->
+                                          <rect x="106" y="88" width="16" height="14" rx="1.5" fill="#ffd86b"/>
+                                          <path d="M114 88 V102 M106 95 H122" stroke="#c94a3d" stroke-width="1.5"/>
+                                          <rect x="104" y="101" width="20" height="3" rx="1.5" fill="#ffffff"/>
+                                          <!-- puerta con corona -->
+                                          <rect x="138" y="90" width="18" height="28" rx="2" fill="#5b3a29"/>
+                                          <circle cx="152" cy="105" r="1.3" fill="#f1c40f"/>
+                                          <circle cx="147" cy="97" r="5" fill="none" stroke="#2e8b57" stroke-width="3"/>
+                                          <circle cx="145" cy="94" r="1" fill="#e74c3c"/><circle cx="150" cy="96" r="1" fill="#e74c3c"/>
+                                          <path d="M145 101 l2 -2 l2 2" stroke="#e74c3c" stroke-width="1.5" fill="none"/>
+                                        
+                                          <!-- árbol -->
+                                          <rect x="55" y="106" width="8" height="12" fill="#6d4c33"/>
+                                          <polygon points="59,38 38,72 80,72" fill="#2e8b57"/>
+                                          <polygon points="59,54 32,92 86,92" fill="#27794b"/>
+                                          <polygon points="59,72 26,110 92,110" fill="#2e8b57"/>
+                                          <!-- nieve en ramas -->
+                                          <path d="M38 72 Q48 68 59 72 Q70 68 80 72" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                                          <path d="M32 92 Q45 87 59 92 Q73 87 86 92" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                                          <path d="M26 110 Q42 105 59 110 Q76 105 92 110" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                                          <!-- adornos -->
+                                          <circle cx="52" cy="64" r="2.6" fill="#e74c3c"/><circle cx="66" cy="60" r="2.3" fill="#f1c40f"/>
+                                          <circle cx="45" cy="84" r="2.6" fill="#f1c40f"/><circle cx="62" cy="80" r="2.6" fill="#e74c3c"/>
+                                          <circle cx="74" cy="86" r="2.3" fill="#5dade2"/><circle cx="40" cy="102" r="2.6" fill="#5dade2"/>
+                                          <circle cx="56" cy="98" r="2.6" fill="#f1c40f"/><circle cx="76" cy="102" r="2.6" fill="#e74c3c"/>
+                                          <!-- estrella -->
+                                          <polygon points="59,28 61.8,34.6 69,35 63.4,39.6 65.3,46.5 59,42.6 52.7,46.5 54.6,39.6 49,35 56.2,34.6" fill="#f1c40f"/>
+                                        
+                                          <!-- regalos -->
+                                          <rect x="70" y="108" width="14" height="11" fill="#e74c3c"/>
+                                          <rect x="75.5" y="108" width="3" height="11" fill="#f1c40f"/>
+                                          <rect x="70" y="111" width="14" height="2.5" fill="#f1c40f"/>
+                                          <rect x="30" y="110" width="12" height="9" fill="#5dade2"/>
+                                          <rect x="34.5" y="110" width="3" height="9" fill="#ffffff"/>
+                                          <rect x="30" y="113" width="12" height="2.5" fill="#ffffff"/>
+                                        
+                                          <!-- copos -->
+                                          <g fill="#ffffff" opacity=".85">
+                                            <circle cx="20" cy="70" r="1.6"/><circle cx="88" cy="30" r="1.4"/><circle cx="180" cy="60" r="1.8"/>
+                                            <circle cx="200" cy="90" r="1.4"/><circle cx="12" cy="98" r="1.5"/><circle cx="110" cy="58" r="1.2"/>
+                                          </g>
+                                        
+                                          <defs>
+                                            <pattern id="ladrillo" width="10" height="6" patternUnits="userSpaceOnUse">
+                                              <path d="M0 6 H10 M5 0 V3 M0 3 H10 M10 3 V6 M0 3 V6" stroke="#000" stroke-width=".6" fill="none"/>
+                                            </pattern>
+                                          </defs>
+                                        </svg>
                                     </div>
                                 </div>
                             </div>
