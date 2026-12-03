@@ -43,6 +43,10 @@
         fill: white;
         font-size:14px;
     }
+    /* Slides de temporada: la imagen trae el texto, se muestra completa sin recortar */
+    .slide-temporada-img { width: 100%; height: 100%; max-height: calc(100vh - 154px); object-fit: contain; display: block; margin: auto; }
+    .slide-temporada-pic { display: contents; }
+    @media (max-width: 767px) { .slide-temporada-img { max-height: calc(100vh - 184px); } }
 </style>
 @endsection
 @section('content')
@@ -278,6 +282,23 @@
 </section>
 <section>
     <div class="slick-slider mx-0" data-slick-options='{"slidesToShow": 1, "autoplay":true,"dots":false,"arrows":false, "infinite": true}'>
+        {{-- 🎄 Slides de temporada (Navidad / Año Nuevo / promo propietarios) --}}
+        <div class="box px-0 d-flex flex-column">
+            <div class="custom-vh-04 d-flex align-items-center justify-content-center slide-temporada" style="background-color: #2db5ff;">
+                <picture class="slide-temporada-pic"><source media="(max-width: 767px)" srcset="/front/slides/navidad-movil.png"><img src="/front/slides/navidad.png" alt="¡Felices Fiestas! Propitech te desea una feliz Navidad" class="slide-temporada-img"></picture>
+            </div>
+        </div>
+        <div class="box px-0 d-flex flex-column">
+            <div class="custom-vh-04 d-flex align-items-center justify-content-center slide-temporada" style="background-color: #0b2a4a;">
+                <a href="https://propitech.cl/catalogo-propiedades" class="d-flex w-100 h-100"><picture class="slide-temporada-pic"><source media="(max-width: 767px)" srcset="/front/slides/anio-nuevo-movil.png"><img src="/front/slides/anio-nuevo.png" alt="¡Feliz 2027! Que este nuevo año encuentres el hogar que buscas" class="slide-temporada-img"></picture></a>
+            </div>
+        </div>
+        <div class="box px-0 d-flex flex-column">
+            <div class="custom-vh-04 d-flex align-items-center justify-content-center slide-temporada" style="background-color: #eaf7ff;">
+                <a href="https://propitech.cl/publica-tu-propiedad" class="d-flex w-100 h-100"><picture class="slide-temporada-pic"><source media="(max-width: 767px)" srcset="/front/slides/promo-propietarios-movil.png"><img src="/front/slides/promo-propietarios.png" alt="Empieza el 2027 con tu propiedad en buenas manos: 3 meses de administración gratis" class="slide-temporada-img"></picture></a>
+            </div>
+        </div>
+        {{-- Slides originales ocultos durante la temporada navideña. Para volver, quitar este comentario.
         <div class="box px-0 d-flex flex-column">
             <div class="bg-cover custom-vh-04 d-flex" style="background-image: url('front/arrienda.jpg'); align-items: end;">
                 <div class="container">
@@ -326,6 +347,7 @@
                 </div>
             </div>
         </div>
+        --}}
     </div>
 </section>
 @endif
