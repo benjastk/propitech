@@ -443,10 +443,10 @@ class PagoController extends Controller
                                 $logPago->save();
 
                                 $descuentos = Descuento::where('idEstadoPago', '=', $estadosDePago->idEstadoPago)
-                                ->where('correspondeADescuentos', 2)
+                                ->whereIn('correspondeADescuentos', [2, 3])
                                 ->get();
                                 $cargos = Cargo::where('idEstadoPago', '=', $estadosDePago->idEstadoPago)
-                                ->where('correspondeA', 2)
+                                ->whereIn('correspondeA', [2, 3])
                                 ->get();
                                 $totalDescuento = 0;
                                 $totalCargo = 0;

@@ -911,11 +911,11 @@ class MandatoAdministracionController extends Controller
                                     {
                                         $cargosPropietario = Cargo::select(DB::raw("SUM(montoCargo) as cargo"))
                                             ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                            ->where('correspondeA', '=', 1)
+                                            ->whereIn('correspondeA', [1, 3])
                                             ->first();
                                         $descuentosPropietario = Descuento::select(DB::raw("SUM(montoDescuento) as descuento"))
                                             ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                            ->where('correspondeADescuentos', '=', 1)
+                                            ->whereIn('correspondeADescuentos', [1, 3])
                                             ->first();
                                         $valor = (($cargosPropietario) ? $cargosPropietario->cargo : 0) - (($descuentosPropietario) ? $descuentosPropietario->descuento : 0);
                                         if($opcion == 1)
@@ -1070,11 +1070,11 @@ class MandatoAdministracionController extends Controller
                             {
                                 $cargosPropietario = Cargo::select(DB::raw("SUM(montoCargo) as cargo"))
                                     ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                    ->where('correspondeA', '=', 1)
+                                    ->whereIn('correspondeA', [1, 3])
                                     ->first();
                                 $descuentosPropietario = Descuento::select(DB::raw("SUM(montoDescuento) as descuento"))
                                     ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                    ->where('correspondeADescuentos', '=', 1)
+                                    ->whereIn('correspondeADescuentos', [1, 3])
                                     ->first();
                                 $valor = (($cargosPropietario) ? $cargosPropietario->cargo : 0) - (($descuentosPropietario) ? $descuentosPropietario->descuento : 0);
                                 if($opcion == 1)
@@ -1240,11 +1240,11 @@ class MandatoAdministracionController extends Controller
                                     {
                                         $cargosPropietario = Cargo::select(DB::raw("SUM(montoCargo) as cargo"))
                                             ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                            ->where('correspondeA', '=', 1)
+                                            ->whereIn('correspondeA', [1, 3])
                                             ->first();
                                         $descuentosPropietario = Descuento::select(DB::raw("SUM(montoDescuento) as descuento"))
                                             ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                            ->where('correspondeADescuentos', '=', 1)
+                                            ->whereIn('correspondeADescuentos', [1, 3])
                                             ->first();
                                         $valor = (($cargosPropietario) ? $cargosPropietario->cargo : 0) - (($descuentosPropietario) ? $descuentosPropietario->descuento : 0);
                                         if($opcion == 1)
@@ -1401,11 +1401,11 @@ class MandatoAdministracionController extends Controller
                             {
                                 $cargosPropietario = Cargo::select(DB::raw("SUM(montoCargo) as cargo"))
                                     ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                    ->where('correspondeA', '=', 1)
+                                    ->whereIn('correspondeA', [1, 3])
                                     ->first();
                                 $descuentosPropietario = Descuento::select(DB::raw("SUM(montoDescuento) as descuento"))
                                     ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                    ->where('correspondeADescuentos', '=', 1)
+                                    ->whereIn('correspondeADescuentos', [1, 3])
                                     ->first();
                                 $valor = (($cargosPropietario) ? $cargosPropietario->cargo : 0) - (($descuentosPropietario) ? $descuentosPropietario->descuento : 0);
                                 if($opcion == 1)
@@ -1631,10 +1631,10 @@ class MandatoAdministracionController extends Controller
         ->where('estados_pagos_mandatarios.idEstadoPagoMandato', '=', $id)
         ->first();
         $cargos = Cargo::where('idEstadoPago', $estadoDePagoFinal->idEstadoPago)
-        ->where('correspondeA', 1)
+        ->whereIn('correspondeA', [1, 3])
         ->get();
         $descuentos = Descuento::where('idEstadoPago', $estadoDePagoFinal->idEstadoPago)
-        ->where('correspondeADescuentos', 1)
+        ->whereIn('correspondeADescuentos', [1, 3])
         ->get();
         $deudas = [];
         $documentos = '';

@@ -528,10 +528,10 @@ class EstadoPagoController extends Controller
                     ->where('pagos.idPago', '=', $nuevoPago->idPago)->first();
 
             $descuentos = Descuento::where('idEstadoPago', '=', $idEstadoDelPago)
-            ->where('correspondeADescuentos', 2)
+            ->whereIn('correspondeADescuentos', [2, 3])
             ->get();
             $cargos = Cargo::where('idEstadoPago', '=', $idEstadoDelPago)
-            ->where('correspondeA', 2)
+            ->whereIn('correspondeA', [2, 3])
             ->get();
             $totalDescuento = 0;
             $totalCargo = 0;
@@ -683,10 +683,10 @@ class EstadoPagoController extends Controller
                     ->where('pagos.idPago', '=', $nuevoPago->idPago)->first();
 
             $descuentos = Descuento::where('idEstadoPago', '=', $idEstadoDelPago)
-            ->where('correspondeADescuentos', 2)
+            ->whereIn('correspondeADescuentos', [2, 3])
             ->get();
             $cargos = Cargo::where('idEstadoPago', '=', $idEstadoDelPago)
-            ->where('correspondeA', 2)
+            ->whereIn('correspondeA', [2, 3])
             ->get();
             $totalDescuento = 0;
             $totalCargo = 0;
@@ -1097,10 +1097,10 @@ class EstadoPagoController extends Controller
     public function printPago($id, $idEstadoPago)
     {
         $descuentos = Descuento::where('idEstadoPago', '=', $idEstadoPago)
-        ->where('correspondeADescuentos', 2)
+        ->whereIn('correspondeADescuentos', [2, 3])
         ->get();
         $cargos = Cargo::where('idEstadoPago', '=', $idEstadoPago)
-        ->where('correspondeA', 2)
+        ->whereIn('correspondeA', [2, 3])
         ->get();
         $totalDescuento = 0;
         $totalCargo = 0;

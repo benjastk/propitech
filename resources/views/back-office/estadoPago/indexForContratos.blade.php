@@ -151,6 +151,8 @@
                                                                 <td>
                                                                     @if($cargo->correspondeA == 1)
                                                                     <a href="#" class="badge badge-soft-secondary font-size-11 m-1">Propietario</a>
+                                                                    @elseif($cargo->correspondeA == 3)
+                                                                    <a href="#" class="badge badge-soft-info font-size-11 m-1">Ambos</a>
                                                                     @else
                                                                     <a href="#" class="badge badge-pill badge-dark font-size-11 m-1">Arrendatario</a>
                                                                     @endif
@@ -165,6 +167,8 @@
                                                                 <td>
                                                                     @if($descuento->correspondeADescuentos == 1)
                                                                     <a href="#" class="badge badge-soft-secondary font-size-11 m-1">Propietario</a>
+                                                                    @elseif($descuento->correspondeADescuentos == 3)
+                                                                    <a href="#" class="badge badge-soft-info font-size-11 m-1">Ambos</a>
                                                                     @else
                                                                     <a href="#" class="badge badge-pill badge-dark font-size-11 m-1">Arrendatario</a>
                                                                     @endif

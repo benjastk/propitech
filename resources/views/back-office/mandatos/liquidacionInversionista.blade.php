@@ -458,6 +458,8 @@
                                         <td>
                                             @if($cargo->correspondeA == 1)
                                             <span class="badge badge-soft-secondary">Propietario</span>
+                                            @elseif($cargo->correspondeA == 3)
+                                            <span class="badge badge-soft-infoNone">Ambos</span>
                                             @else
                                             <span class="badge badge-pill badge-dark">Arrendatario</span>
                                             @endif
@@ -491,6 +493,7 @@
                                                         <select name="correspondeA" class="form-control" required>
                                                             <option value="1" {{ $cargo->correspondeA == 1 ? 'selected' : '' }}>Propietario</option>
                                                             <option value="2" {{ $cargo->correspondeA == 2 ? 'selected' : '' }}>Arrendatario</option>
+                                                            <option value="3" {{ $cargo->correspondeA == 3 ? 'selected' : '' }}>Ambos</option>
                                                         </select>
                                                     </div>
                                                     <div class="col-2">
@@ -519,6 +522,8 @@
                                         <td>
                                             @if($descuento->correspondeADescuentos == 1)
                                             <span class="badge badge-soft-secondary">Propietario</span>
+                                            @elseif($descuento->correspondeADescuentos == 3)
+                                            <span class="badge badge-soft-infoNone">Ambos</span>
                                             @else
                                             <span class="badge badge-pill badge-dark">Arrendatario</span>
                                             @endif
@@ -552,6 +557,7 @@
                                                         <select name="correspondeA" class="form-control" required>
                                                             <option value="1" {{ $descuento->correspondeADescuentos == 1 ? 'selected' : '' }}>Propietario</option>
                                                             <option value="2" {{ $descuento->correspondeADescuentos == 2 ? 'selected' : '' }}>Arrendatario</option>
+                                                            <option value="3" {{ $descuento->correspondeADescuentos == 3 ? 'selected' : '' }}>Ambos</option>
                                                         </select>
                                                     </div>
                                                     <div class="col-2">
