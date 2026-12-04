@@ -46,6 +46,12 @@ Route::get('/proyectos-venta', 'InicioController@proyectosEnVenta');
 Route::get('/proyectos-venta/{id}', 'InicioController@singleProyectos');
 
 Route::get('/comision/{mes}/{anio}', 'MandatoAdministracionController@comisionMandato');
+// Firma externa (sin login) del poder simple de asamblea, vía token del mandato
+Route::prefix('firma-poder-simple')->group(function () {
+    Route::get('/{token}', 'MandatoAdministracionController@firmarPoderSimpleAsamblea')->name('firma-poder-simple');
+    Route::post('/{token}', 'MandatoAdministracionController@guardarFirmaPoderSimpleAsamblea')->name('firma-poder-simple.guardar');
+    Route::get('/{token}/descargar', 'MandatoAdministracionController@descargarPoderSimplePublico')->name('firma-poder-simple.descargar');
+});
 //Route::get('/pruebaCorreo', 'PagoController@pruebaCorreo');
 Route::get('/pruebaMail', 'AlertaController@pruebaMail');
 
@@ -164,6 +170,7 @@ Route::prefix('mandatos')->group(function () {
     Route::post('/destroy', 'MandatoAdministracionController@destroy');
 
     Route::post('/reimpresionMandatoAdministracion', 'MandatoAdministracionController@imprimirMandatoAdministracion');
+    Route::get('/poder-simple/{id}', 'MandatoAdministracionController@descargarPoderSimpleAsamblea');
     Route::get('/export', 'MandatoAdministracionController@exportExcel')->name('export-mandatos');
     Route::get('/demo/{id}', 'MandatoAdministracionController@imprimirMandatoDemo');
     Route::post('/validarPagosMandatos', 'MandatoAdministracionController@validarPagosMandatos');
@@ -219,6 +226,8 @@ Route::prefix('parametros')->group(function () {
     Route::get('/edit/{parametro}', 'ParametrosGeneralesController@edit');
     Route::post('/update/{parametro}', 'ParametrosGeneralesController@update');
     Route::post('/enviar-whatsapp', 'AlertaController@recordarPagoWhatsapp');
+    Route::get('/firma-apoderado-asamblea', 'ParametrosGeneralesController@firmaApoderadoAsamblea');
+    Route::post('/firma-apoderado-asamblea', 'ParametrosGeneralesController@guardarFirmaApoderadoAsamblea');
 });
 Route::prefix('mantenciones')->group(function () {
     Route::get('/', 'MantencionPropiedadController@index');
@@ -246,7 +255,12 @@ Route::get('/yapo/delete-property/{id}', 'Api\IntegracionYapoController@deletePr
 Route::get('/api/portalinmobiliario/redirect', 'Api\IntegracionPortalController@redirect');
 Route::get('/api/portalinmobiliario/auth', 'Api\IntegracionPortalController@auth');
 Route::get('/api/portalinmobiliario/refreshToken', 'Api\IntegracionPortalController@refreshToken');
-Route::get('/portalinmobiliario/list', 'Api\IntegracionPortalController@listAds');
+Route::get('/portalinmobiliario/list', 'Api\IntegracionPortalController@listAds')->middleware('auth');
+Route::get('/portalinmobiliario/relist/{id}', 'Api\IntegracionPortalController@relistProperties')->middleware('auth');
+Route::post('/portalinmobiliario/relist-lote', 'Api\IntegracionPortalController@relistLote')->middleware('auth');
+Route::post('/portalinmobiliario/add-lote', 'Api\IntegracionPortalController@storeLote')->middleware('auth');
+Route::get('/portalinmobiliario/baja/{id}', 'Api\IntegracionPortalController@bajaProperties')->middleware('auth');
+Route::post('/portalinmobiliario/baja-lote', 'Api\IntegracionPortalController@bajaLote')->middleware('auth');
 Route::get('/portalinmobiliario/add/{id}', 'Api\IntegracionPortalController@storeProperties');
 Route::get('/portalinmobiliario/update/{id}', 'Api\IntegracionPortalController@updateProperties');
 Route::get('/portalinmobiliario/desactivate/{id}', 'Api\IntegracionPortalController@desativateProperties');

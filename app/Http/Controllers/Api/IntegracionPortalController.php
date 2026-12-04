@@ -146,9 +146,569 @@ class IntegracionPortalController extends Controller
             return false;
         }
     }
+    /**
+     * Fase 1 (solo lectura): cruza las propiedades publicadas en propitech con el
+     * estado real de sus items en Portal Inmobiliario / Mercado Libre.
+     * No modifica nada ni en BD ni en el portal.
+     */
     public function listAds()
     {
+        try {
+            $urlPortal = getenv("PORTALINMOBILIARIO_API_URL");
+            $portalUser = $this->getPortalUsers()->first();
+            if (!$portalUser || !$portalUser->tokenPortal)
+            {
+                toastr()->error('No hay un usuario habilitado con sesión de Portal Inmobiliario', 'Algo falló');
+                return redirect('/properties');
+            }
 
+            $propiedades = Propiedad::select('propiedades.id', 'propiedades.nombrePropiedad', 'propiedades.direccion', 'propiedades.numero',
+                'propiedades.fotoPrincipal', 'propiedades.itemIDPortal', 'propiedades.urlPortalInmobiliario',
+                'propiedades.eliminadoPortalInmobiliario', 'propiedades.idEstado', 'comuna.nombre as nombreComuna', 'estados.nombreEstado')
+                ->leftJoin('comuna', 'comuna.id', '=', 'propiedades.idComuna')
+                ->leftJoin('estados', 'estados.idEstado', '=', 'propiedades.idEstado')
+                ->whereNotNull('propiedades.itemIDPortal')
+                ->where('propiedades.itemIDPortal', '!=', '')
+                ->where('propiedades.idEstado', '!=', 46) // suspendidas fuera
+                ->get()
+                ->keyBy('itemIDPortal');
+
+            // Suspendidas con item en el portal: se consultan aparte y solo se muestran
+            // si siguen publicadas (categoría "suspendida_publicada") para darlas de baja
+            $suspendidas = Propiedad::select('propiedades.id', 'propiedades.nombrePropiedad', 'propiedades.direccion', 'propiedades.numero',
+                'propiedades.fotoPrincipal', 'propiedades.itemIDPortal', 'propiedades.urlPortalInmobiliario',
+                'propiedades.eliminadoPortalInmobiliario', 'propiedades.idEstado', 'comuna.nombre as nombreComuna', 'estados.nombreEstado')
+                ->leftJoin('comuna', 'comuna.id', '=', 'propiedades.idComuna')
+                ->leftJoin('estados', 'estados.idEstado', '=', 'propiedades.idEstado')
+                ->where('propiedades.idEstado', 46)
+                ->whereNotNull('propiedades.itemIDPortal')
+                ->where('propiedades.itemIDPortal', '!=', '')
+                ->get()
+                ->keyBy('itemIDPortal');
+            $itemsSuspendidas = $suspendidas->keys()->all();
+
+            // Items del vendedor en el portal (para detectar publicaciones que propitech ya no referencia)
+            $idsVendedor = [];
+            if ($portalUser->userIDPortal)
+            {
+                $offset = 0;
+                do {
+                    $search = $this->callPortalApiConReintento($urlPortal.'/users/'.$portalUser->userIDPortal.'/items/search?limit=50&offset='.$offset, $portalUser);
+                    if ($search['httpcode'] < 200 || $search['httpcode'] > 299)
+                    {
+                        Log::info('listAds: error buscando items del vendedor', array('httpcode' => $search['httpcode'], 'body' => $search['data']));
+                        break;
+                    }
+                    $resultados = $search['data']['results'] ?? [];
+                    $idsVendedor = array_merge($idsVendedor, $resultados);
+                    $total = $search['data']['paging']['total'] ?? 0;
+                    $offset += 50;
+                } while (count($resultados) > 0 && $offset < $total && $offset < 1000);
+            }
+
+            $todosLosIds = array_values(array_diff(
+                array_unique(array_merge($propiedades->keys()->all(), $idsVendedor)),
+                $itemsSuspendidas
+            ));
+
+            // Multiget de a 20 (máximo permitido por /items?ids=)
+            $items = [];
+            foreach (array_chunk(array_values(array_unique(array_merge($todosLosIds, $itemsSuspendidas))), 20) as $lote)
+            {
+                $multi = $this->callPortalApiConReintento($urlPortal.'/items?ids='.implode(',', $lote).'&attributes=id,status,sub_status,stop_time,date_created,last_updated,permalink,title', $portalUser);
+                if ($multi['httpcode'] < 200 || $multi['httpcode'] > 299 || !is_array($multi['data']))
+                {
+                    Log::info('listAds: error en multiget', array('httpcode' => $multi['httpcode'], 'body' => $multi['data']));
+                    continue;
+                }
+                foreach ($multi['data'] as $respuesta)
+                {
+                    $body = $respuesta['body'] ?? [];
+                    $id = $body['id'] ?? null;
+                    if ($id && ($respuesta['code'] ?? 0) == 200)
+                    {
+                        $items[$id] = $body;
+                    }
+                }
+            }
+
+            $filas = [];
+            foreach ($todosLosIds as $itemId)
+            {
+                $propiedad = $propiedades->get($itemId);
+                $item = $items[$itemId] ?? null;
+                $filas[] = (object) [
+                    'itemId' => $itemId,
+                    'propiedad' => $propiedad,
+                    'item' => $item,
+                    'status' => $item['status'] ?? null,
+                    'subStatus' => $item ? implode(', ', (array) ($item['sub_status'] ?? [])) : null,
+                    'stopTime' => !empty($item['stop_time']) ? \Carbon\Carbon::parse($item['stop_time'])->setTimezone(config('app.timezone')) : null,
+                    'categoria' => $this->clasificarPublicacion($propiedad, $item),
+                ];
+            }
+
+            foreach ($suspendidas as $itemId => $propiedad)
+            {
+                $item = $items[$itemId] ?? null;
+                if (!$item || ($item['status'] ?? null) === 'closed')
+                {
+                    continue; // ya no está publicada: nada que dar de baja
+                }
+                $filas[] = (object) [
+                    'itemId' => $itemId,
+                    'propiedad' => $propiedad,
+                    'item' => $item,
+                    'status' => $item['status'] ?? null,
+                    'subStatus' => implode(', ', (array) ($item['sub_status'] ?? [])),
+                    'stopTime' => !empty($item['stop_time']) ? \Carbon\Carbon::parse($item['stop_time'])->setTimezone(config('app.timezone')) : null,
+                    'categoria' => 'suspendida_publicada',
+                ];
+            }
+
+            // Propiedades DISPONIBLES (idEstado 42) que nunca se publicaron en el portal
+            $sinPublicar = Propiedad::select('propiedades.id', 'propiedades.nombrePropiedad', 'propiedades.direccion', 'propiedades.numero',
+                'propiedades.fotoPrincipal', 'propiedades.itemIDPortal', 'propiedades.urlPortalInmobiliario',
+                'propiedades.eliminadoPortalInmobiliario', 'propiedades.idEstado', 'comuna.nombre as nombreComuna', 'estados.nombreEstado')
+                ->leftJoin('comuna', 'comuna.id', '=', 'propiedades.idComuna')
+                ->leftJoin('estados', 'estados.idEstado', '=', 'propiedades.idEstado')
+                ->where('propiedades.idEstado', 42)
+                ->where(function ($q) {
+                    $q->whereNull('propiedades.itemIDPortal')->orWhere('propiedades.itemIDPortal', '');
+                })
+                ->where(function ($q) {
+                    $q->whereNull('propiedades.esBuyDepa')->orWhere('propiedades.esBuyDepa', '!=', 1);
+                })
+                ->get();
+            foreach ($sinPublicar as $propiedad)
+            {
+                $filas[] = (object) [
+                    'itemId' => null,
+                    'propiedad' => $propiedad,
+                    'item' => null,
+                    'status' => null,
+                    'subStatus' => null,
+                    'stopTime' => null,
+                    'categoria' => 'sin_publicar',
+                ];
+            }
+
+            $orden = ['suspendida_publicada' => 0, 'vencida' => 1, 'por_vencer' => 2, 'sin_publicar' => 3, 'pausada' => 4, 'no_encontrada' => 5, 'huerfana' => 6, 'cerrada_manual' => 7, 'activa' => 8];
+            usort($filas, function ($a, $b) use ($orden) {
+                return ($orden[$a->categoria] ?? 9) <=> ($orden[$b->categoria] ?? 9);
+            });
+
+            $resumen = array_count_values(array_map(function ($f) { return $f->categoria; }, $filas));
+
+            $user = Auth::user();
+            return view('back-office.properties.portal-estado', compact('user', 'filas', 'resumen'));
+        } catch (\Exception $e) {
+            Log::info('listAds error', array('body' => $e->getMessage()));
+            toastr()->error('No se pudo consultar el estado en Portal Inmobiliario', 'Algo Falló');
+            return redirect('/properties');
+        }
+    }
+
+    /**
+     * Fase 3: republica (relist) una publicación vencida.
+     * Mercado Libre entrega un item ID nuevo; se guarda en la propiedad.
+     */
+    public function relistProperties($id)
+    {
+        try {
+            $portalUser = $this->getPortalUsers()->first();
+            if (!$portalUser || !$portalUser->tokenPortal)
+            {
+                toastr()->error('No hay un usuario habilitado con sesión de Portal Inmobiliario', 'Algo falló');
+                return redirect('/portalinmobiliario/list');
+            }
+            $resultado = $this->relistarPropiedad($id, $portalUser);
+            if ($resultado['ok'])
+            {
+                toastr()->success($resultado['mensaje'], 'Republicada');
+            }
+            else
+            {
+                toastr()->error($resultado['mensaje'], 'No se pudo republicar');
+            }
+        } catch (\Exception $e) {
+            Log::info('relistProperties error', array('id' => $id, 'body' => $e->getMessage()));
+            toastr()->error('Tenemos un problema al republicar', 'Algo Falló');
+        }
+        return redirect('/portalinmobiliario/list');
+    }
+
+    public function relistLote(Request $request)
+    {
+        $ids = array_filter(array_map('intval', (array) $request->input('ids', [])));
+        if (!$ids)
+        {
+            toastr()->warning('No seleccionaste propiedades', 'Sin cambios');
+            return redirect('/portalinmobiliario/list');
+        }
+        $portalUser = $this->getPortalUsers()->first();
+        if (!$portalUser || !$portalUser->tokenPortal)
+        {
+            toastr()->error('No hay un usuario habilitado con sesión de Portal Inmobiliario', 'Algo falló');
+            return redirect('/portalinmobiliario/list');
+        }
+
+        set_time_limit(600);
+        $ok = 0;
+        $errores = [];
+        foreach ($ids as $id)
+        {
+            try {
+                $resultado = $this->relistarPropiedad($id, $portalUser);
+            } catch (\Exception $e) {
+                Log::info('relistLote error', array('id' => $id, 'body' => $e->getMessage()));
+                $resultado = ['ok' => false, 'mensaje' => 'Propiedad '.$id.': error inesperado'];
+            }
+            if ($resultado['ok'])
+            {
+                $ok++;
+            }
+            else
+            {
+                $errores[] = $resultado['mensaje'];
+            }
+            usleep(300000); // evitar rate limit de la API
+        }
+
+        if ($ok)
+        {
+            toastr()->success($ok.' de '.count($ids).' propiedades republicadas', 'Republicación en lote');
+        }
+        if ($errores)
+        {
+            toastr()->error(implode('<br>', $errores), count($errores).' con error');
+        }
+        return redirect('/portalinmobiliario/list');
+    }
+
+    /**
+     * Publica en lote propiedades DISPONIBLES sin publicación, reutilizando storeProperties().
+     * Los toasts individuales de storeProperties se recogen y se reemplazan por un resumen.
+     */
+    public function storeLote(Request $request)
+    {
+        $ids = array_filter(array_map('intval', (array) $request->input('ids', [])));
+        if (!$ids)
+        {
+            toastr()->warning('No seleccionaste propiedades', 'Sin cambios');
+            return redirect('/portalinmobiliario/list');
+        }
+
+        set_time_limit(900);
+        $flasher = app('flasher.storage_manager');
+        $ok = 0;
+        $errores = [];
+        foreach ($ids as $id)
+        {
+            $propiedad = Propiedad::where('id', $id)->first();
+            if (!$propiedad || $propiedad->idEstado != 42 || !empty($propiedad->itemIDPortal) || $propiedad->esBuyDepa == 1)
+            {
+                $errores[] = 'Propiedad '.$id.': ya no está disponible sin publicar, se omitió';
+                continue;
+            }
+
+            $previos = $flasher->all();
+            try {
+                $this->storeProperties($id);
+            } catch (\Exception $e) {
+                Log::info('storeLote error', array('id' => $id, 'body' => $e->getMessage()));
+            }
+            $nuevos = array_slice($flasher->all(), count($previos));
+            $mensajes = array_map(function ($env) { return $env->getMessage(); }, array_filter($nuevos, function ($env) {
+                return $env->getType() === 'error';
+            }));
+            if ($nuevos)
+            {
+                $flasher->remove($nuevos);
+            }
+
+            $propiedad->refresh();
+            if (!empty($propiedad->itemIDPortal))
+            {
+                $ok++;
+                Log::info('storeLote OK', array('id' => $id, 'item' => $propiedad->itemIDPortal));
+            }
+            else
+            {
+                $errores[] = 'Propiedad '.$id.': '.($mensajes ? implode(' | ', $mensajes) : 'no se pudo publicar');
+            }
+            usleep(300000);
+        }
+
+        if ($ok)
+        {
+            toastr()->success($ok.' de '.count($ids).' propiedades publicadas', 'Publicación en lote');
+        }
+        if ($errores)
+        {
+            toastr()->error(implode('<br>', $errores), count($errores).' con error');
+        }
+        return redirect('/portalinmobiliario/list');
+    }
+
+    /**
+     * Da de baja (cierra) en el portal la publicación de una propiedad suspendida.
+     */
+    public function bajaProperties($id)
+    {
+        try {
+            $portalUser = $this->getPortalUsers()->first();
+            if (!$portalUser || !$portalUser->tokenPortal)
+            {
+                toastr()->error('No hay un usuario habilitado con sesión de Portal Inmobiliario', 'Algo falló');
+                return redirect('/portalinmobiliario/list');
+            }
+            $resultado = $this->darDeBajaSuspendida($id, $portalUser);
+            if ($resultado['ok'])
+            {
+                toastr()->success($resultado['mensaje'], 'Dada de baja');
+            }
+            else
+            {
+                toastr()->error($resultado['mensaje'], 'No se pudo dar de baja');
+            }
+        } catch (\Exception $e) {
+            Log::info('bajaProperties error', array('id' => $id, 'body' => $e->getMessage()));
+            toastr()->error('Tenemos un problema al dar de baja', 'Algo Falló');
+        }
+        return redirect('/portalinmobiliario/list');
+    }
+
+    public function bajaLote(Request $request)
+    {
+        $ids = array_filter(array_map('intval', (array) $request->input('ids', [])));
+        if (!$ids)
+        {
+            toastr()->warning('No seleccionaste propiedades', 'Sin cambios');
+            return redirect('/portalinmobiliario/list');
+        }
+        $portalUser = $this->getPortalUsers()->first();
+        if (!$portalUser || !$portalUser->tokenPortal)
+        {
+            toastr()->error('No hay un usuario habilitado con sesión de Portal Inmobiliario', 'Algo falló');
+            return redirect('/portalinmobiliario/list');
+        }
+
+        set_time_limit(600);
+        $ok = 0;
+        $errores = [];
+        foreach ($ids as $id)
+        {
+            try {
+                $resultado = $this->darDeBajaSuspendida($id, $portalUser);
+            } catch (\Exception $e) {
+                Log::info('bajaLote error', array('id' => $id, 'body' => $e->getMessage()));
+                $resultado = ['ok' => false, 'mensaje' => 'Propiedad '.$id.': error inesperado'];
+            }
+            if ($resultado['ok'])
+            {
+                $ok++;
+            }
+            else
+            {
+                $errores[] = $resultado['mensaje'];
+            }
+            usleep(300000);
+        }
+
+        if ($ok)
+        {
+            toastr()->success($ok.' de '.count($ids).' suspendidas dadas de baja en el portal', 'Baja en lote');
+        }
+        if ($errores)
+        {
+            toastr()->error(implode('<br>', $errores), count($errores).' con error');
+        }
+        return redirect('/portalinmobiliario/list');
+    }
+
+    private function darDeBajaSuspendida($id, &$portalUser)
+    {
+        $urlPortal = getenv("PORTALINMOBILIARIO_API_URL");
+        $propiedad = Propiedad::where('id', $id)->first();
+        if (!$propiedad || !$propiedad->itemIDPortal)
+        {
+            return ['ok' => false, 'mensaje' => 'Propiedad '.$id.': no tiene publicación asociada'];
+        }
+        if ($propiedad->idEstado != 46)
+        {
+            return ['ok' => false, 'mensaje' => 'Propiedad '.$id.': ya no está suspendida, se omitió'];
+        }
+
+        $actual = $this->callPortalApiConReintento($urlPortal.'/items/'.$propiedad->itemIDPortal.'?attributes=id,status', $portalUser);
+        if ($actual['httpcode'] >= 200 && $actual['httpcode'] <= 299 && ($actual['data']['status'] ?? null) === 'closed')
+        {
+            $propiedad->eliminadoPortalInmobiliario = 1;
+            $propiedad->save();
+            return ['ok' => true, 'mensaje' => 'Propiedad '.$id.': ya estaba cerrada en el portal'];
+        }
+
+        $close = $this->callPortalApi($urlPortal.'/items/'.$propiedad->itemIDPortal, 'PUT', json_encode(['status' => 'closed']), $portalUser->tokenPortal);
+        if ($close['httpcode'] < 200 || $close['httpcode'] > 299)
+        {
+            Log::info('baja suspendida error', array('id' => $id, 'item' => $propiedad->itemIDPortal, 'httpcode' => $close['httpcode'], 'body' => $close['data']));
+            return ['ok' => false, 'mensaje' => 'Propiedad '.$id.': '.$this->portalErrorMessage($close['data'])];
+        }
+
+        $propiedad->eliminadoPortalInmobiliario = 1;
+        $propiedad->save();
+        Log::info('baja suspendida OK', array('id' => $id, 'item' => $propiedad->itemIDPortal));
+        return ['ok' => true, 'mensaje' => 'Propiedad '.$id.' dada de baja ('.$propiedad->itemIDPortal.')'];
+    }
+
+    private function relistarPropiedad($id, &$portalUser)
+    {
+        $urlPortal = getenv("PORTALINMOBILIARIO_API_URL");
+        $propiedad = Propiedad::where('id', $id)->first();
+        if (!$propiedad || !$propiedad->itemIDPortal)
+        {
+            return ['ok' => false, 'mensaje' => 'Propiedad '.$id.': no tiene publicación asociada'];
+        }
+        if ($propiedad->idEstado == 46)
+        {
+            return ['ok' => false, 'mensaje' => 'Propiedad '.$id.': está suspendida'];
+        }
+        $itemAnterior = $propiedad->itemIDPortal;
+
+        // Confirmar estado actual: solo se republica lo que realmente está cerrado
+        $actual = $this->callPortalApiConReintento($urlPortal.'/items/'.$itemAnterior.'?attributes=id,status,sub_status', $portalUser);
+        if ($actual['httpcode'] < 200 || $actual['httpcode'] > 299)
+        {
+            return ['ok' => false, 'mensaje' => 'Propiedad '.$id.': el item '.$itemAnterior.' no existe en el portal (usar "Agregar")'];
+        }
+        if (($actual['data']['status'] ?? null) !== 'closed')
+        {
+            return ['ok' => false, 'mensaje' => 'Propiedad '.$id.': el item está "'.($actual['data']['status'] ?? '?').'", no vencido'];
+        }
+
+        $esVenta = $propiedad->idTipoComercial == 1;
+        $precio = $this->normalizarPrecio($esVenta ? $propiedad->precio : $propiedad->valorArriendo, $esVenta);
+        if (!$precio)
+        {
+            return ['ok' => false, 'mensaje' => 'Propiedad '.$id.': no tiene '.($esVenta ? 'precio de venta' : 'valor de arriendo').' válido'];
+        }
+        $body = json_encode([
+            'price' => $precio,
+            'quantity' => 1,
+            'listing_type_id' => 'silver',
+        ]);
+        $relist = $this->callPortalApi($urlPortal.'/items/'.$itemAnterior.'/relist', 'POST', $body, $portalUser->tokenPortal);
+        if ($relist['httpcode'] < 200 || $relist['httpcode'] > 299 || empty($relist['data']['id']))
+        {
+            Log::info('relist error', array('id' => $id, 'item' => $itemAnterior, 'request' => $body, 'httpcode' => $relist['httpcode'], 'body' => $relist['data']));
+            return ['ok' => false, 'mensaje' => 'Propiedad '.$id.': '.$this->portalErrorMessage($relist['data'])];
+        }
+
+        $itemNuevo = $relist['data']['id'];
+        $propiedad->itemIDPortal = $itemNuevo;
+        $propiedad->urlPortalInmobiliario = $relist['data']['permalink'] ?? $propiedad->urlPortalInmobiliario;
+        $propiedad->eliminadoPortalInmobiliario = 0;
+        $propiedad->save();
+        Log::info('relist OK', array('id' => $id, 'itemAnterior' => $itemAnterior, 'itemNuevo' => $itemNuevo, 'status' => $relist['data']['status'] ?? null));
+
+        // Asegurar descripción en el item nuevo (no bloqueante)
+        if ($propiedad->descripcionLimpia)
+        {
+            $desc = json_encode(['plain_text' => $propiedad->descripcionLimpia], JSON_UNESCAPED_UNICODE);
+            $put = $this->callPortalApi($urlPortal.'/items/'.$itemNuevo.'/description', 'PUT', $desc, $portalUser->tokenPortal);
+            if ($put['httpcode'] < 200 || $put['httpcode'] > 299)
+            {
+                $this->callPortalApi($urlPortal.'/items/'.$itemNuevo.'/description', 'POST', $desc, $portalUser->tokenPortal);
+            }
+        }
+
+        $estadoNuevo = $relist['data']['status'] ?? 'active';
+        if ($estadoNuevo !== 'active')
+        {
+            return ['ok' => true, 'mensaje' => 'Propiedad '.$id.' republicada como '.$itemNuevo.', pero quedó en estado "'.$estadoNuevo.'"'];
+        }
+        return ['ok' => true, 'mensaje' => 'Propiedad '.$id.' republicada como '.$itemNuevo];
+    }
+
+    /**
+     * Convierte el precio guardado a número para la API.
+     * Arriendo (CLP): entero, ignorando puntos/comas de miles ("290.000" -> 290000).
+     * Venta (UF/CLF): admite decimales ("3.500,5" -> 3500.5, "3500.5" -> 3500.5).
+     */
+    private function normalizarPrecio($valor, $esUF)
+    {
+        if ($valor === null || $valor === '')
+        {
+            return null;
+        }
+        if (is_int($valor) || is_float($valor))
+        {
+            $numero = $esUF ? (float) $valor : (int) round($valor);
+            return $numero > 0 ? $numero : null;
+        }
+        $texto = trim((string) $valor);
+        if (!$esUF)
+        {
+            $soloDigitos = preg_replace('/[^\d]/', '', preg_replace('/[.,]\d{1,2}$/', '', $texto));
+            $numero = (int) $soloDigitos;
+            return $numero > 0 ? $numero : null;
+        }
+        if (strpos($texto, ',') !== false)
+        {
+            $texto = str_replace('.', '', $texto);
+            $texto = str_replace(',', '.', $texto);
+        }
+        elseif (substr_count($texto, '.') > 1)
+        {
+            $texto = str_replace('.', '', $texto);
+        }
+        $numero = (float) preg_replace('/[^\d.]/', '', $texto);
+        return $numero > 0 ? $numero : null;
+    }
+
+    private function clasificarPublicacion($propiedad, $item)
+    {
+        if (!$item)
+        {
+            return 'no_encontrada';
+        }
+        $status = $item['status'] ?? null;
+        if ($status === 'closed')
+        {
+            if (!$propiedad)
+            {
+                return 'huerfana';
+            }
+            return $propiedad->eliminadoPortalInmobiliario == 1 ? 'cerrada_manual' : 'vencida';
+        }
+        if (!$propiedad)
+        {
+            return 'huerfana';
+        }
+        if ($status === 'active')
+        {
+            if (!empty($item['stop_time']) && \Carbon\Carbon::parse($item['stop_time'])->lte(now()->addDays(7)))
+            {
+                return 'por_vencer';
+            }
+            return 'activa';
+        }
+        return 'pausada'; // paused, under_review, inactive, etc.
+    }
+
+    private function callPortalApiConReintento($url, &$portalUser)
+    {
+        $result = $this->callPortalApi($url, 'GET', '', $portalUser->tokenPortal);
+        if ($result['httpcode'] == 401 && !Cache::has('portal_reactive_refresh_lock'))
+        {
+            Cache::put('portal_reactive_refresh_lock', true, now()->addSeconds(60));
+            if ($this->refreshToken())
+            {
+                $portalUser = $this->getPortalUsers()->first();
+                $result = $this->callPortalApi($url, 'GET', '', $portalUser->tokenPortal);
+            }
+        }
+        return $result;
     }
     public function leadsWebhook(Request $request)
     {

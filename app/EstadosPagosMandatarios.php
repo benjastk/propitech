@@ -28,6 +28,7 @@ class EstadosPagosMandatarios extends Model
         'fechaLiquidado',
         'montoDeuda',
         'tieneTraspasoSaldo',
+        'mesSeguroArriendo',
         'created_at',
         'updated_at'
     ];

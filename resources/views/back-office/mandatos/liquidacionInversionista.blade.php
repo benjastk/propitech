@@ -260,10 +260,18 @@
                                                 <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
                                                 
                                                 <a class="dropdown-item"  data-toggle="modal" data-target="#exampleModalMandatario-{{ $estadosDePagos->idEstadoPagoMandato }}" href="#"><i class="fa fa-edit"></i> Editar</a>
+                                                @if($estadosDePagos->seguroDeArriendo == 1 && ($estadosDePagos->montoPagado < $estadosDePagos->montoAPagar || $estadosDePagos->mesSeguroArriendo))
+                                                <a class="dropdown-item btn-mes-seguro" href="#" data-toggle="modal" data-target="#modalMesSeguro" data-accion="imprimir" data-url="/mandatos/imprimir-estado-pago-inversionista/{{$estadosDePagos->idEstadoPagoMandato}}" data-mes="{{ $estadosDePagos->mesSeguroArriendo ?? ($sugerenciaMesSeguro[$estadosDePagos->idEstadoPagoMandato] ?? 0) }}" data-sugerido="{{ $sugerenciaMesSeguro[$estadosDePagos->idEstadoPagoMandato] ?? 0 }}" data-propiedad="{{ $estadosDePagos->direccion }} {{ $estadosDePagos->numero }} {{ $estadosDePagos->block }}"><i class="fa fa-print"></i> Imprimir Comprobante A Inversionista</a>
+                                                @else
                                                 <a class="dropdown-item" href="/mandatos/imprimir-estado-pago-inversionista/{{$estadosDePagos->idEstadoPagoMandato}}"><i class="fa fa-print"></i> Imprimir Comprobante A Inversionista</a>
+                                                @endif
                                                 <!--<a class="dropdown-item" href="descuentos/{{$estadosDePagos->idEstadoPago}}"><i class="fa fa-arrow-down"></i> Descuentos</a>-->
                                                 <a class="dropdown-item"  data-toggle="modal" data-target="#exampleModalCenterEliminar-{{ $estadosDePagos->idEstadoPagoMandato }}" href="#"><i class="fa fa-trash"></i> Eliminar</a>
+                                                @if($estadosDePagos->seguroDeArriendo == 1 && ($estadosDePagos->montoPagado < $estadosDePagos->montoAPagar || $estadosDePagos->mesSeguroArriendo))
+                                                <a class="dropdown-item btn-mes-seguro" href="#" data-toggle="modal" data-target="#modalMesSeguro" data-accion="enviar" data-url="/mandatos/enviar-comprobante-inversionista/{{$estadosDePagos->idEstadoPagoMandato}}" data-mes="{{ $estadosDePagos->mesSeguroArriendo ?? ($sugerenciaMesSeguro[$estadosDePagos->idEstadoPagoMandato] ?? 0) }}" data-sugerido="{{ $sugerenciaMesSeguro[$estadosDePagos->idEstadoPagoMandato] ?? 0 }}" data-propiedad="{{ $estadosDePagos->direccion }} {{ $estadosDePagos->numero }} {{ $estadosDePagos->block }}"><i class="fa fa-envelope"></i> Enviar Comprobante A Inversionista</a>
+                                                @else
                                                 <a class="dropdown-item" href="/mandatos/enviar-comprobante-inversionista/{{$estadosDePagos->idEstadoPagoMandato}}"><i class="fa fa-envelope"></i> Enviar Comprobante A Inversionista</a>
+                                                @endif
                                                 <a class="dropdown-item"  data-toggle="modal" data-target="#exampleModalCargoDescuento-{{ $estadosDePagos->idEstadoPagoMandato }}" href="#"><i class="fa fa-money"></i> Cargo/Descuento</a>
                                                 </div>
                                             </div>
@@ -273,7 +281,11 @@
                                                 Seleccione Acción
                                             </button>
                                                 <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                                                @if($estadosDePagos->seguroDeArriendo == 1 && ($estadosDePagos->montoPagado < $estadosDePagos->montoAPagar || $estadosDePagos->mesSeguroArriendo))
+                                                <a class="dropdown-item btn-mes-seguro" href="#" data-toggle="modal" data-target="#modalMesSeguro" data-accion="imprimir" data-url="/mandatos/imprimir-estado-pago-inversionista/{{$estadosDePagos->idEstadoPagoMandato}}" data-mes="{{ $estadosDePagos->mesSeguroArriendo ?? ($sugerenciaMesSeguro[$estadosDePagos->idEstadoPagoMandato] ?? 0) }}" data-sugerido="{{ $sugerenciaMesSeguro[$estadosDePagos->idEstadoPagoMandato] ?? 0 }}" data-propiedad="{{ $estadosDePagos->direccion }} {{ $estadosDePagos->numero }} {{ $estadosDePagos->block }}"><i class="fa fa-print"></i> Imprimir Comprobante A Inversionista</a>
+                                                @else
                                                 <a class="dropdown-item" href="/mandatos/imprimir-estado-pago-inversionista/{{$estadosDePagos->idEstadoPagoMandato}}"><i class="fa fa-print"></i> Imprimir Comprobante A Inversionista</a>
+                                                @endif
                                                 @if($estadosDePagos->idDteDocumento)
                                                 <a class="dropdown-item" href="{{ route('dte.descargarXml', $estadosDePagos->idDteDocumento) }}"><i class="fa fa-file-code"></i> Descargar XML DTE</a>
                                                 <form method="POST" action="{{ route('dte.consultarEstado', $estadosDePagos->idDteDocumento) }}" style="display:inline">
@@ -478,6 +490,8 @@
                                         <td>
                                             @if($cargo->correspondeA == 1)
                                             <span class="badge badge-soft-secondary">Propietario</span>
+                                            @elseif($cargo->correspondeA == 3)
+                                            <span class="badge badge-soft-infoNone">Ambos</span>
                                             @else
                                             <span class="badge badge-pill badge-dark">Arrendatario</span>
                                             @endif
@@ -511,6 +525,7 @@
                                                         <select name="correspondeA" class="form-control" required>
                                                             <option value="1" {{ $cargo->correspondeA == 1 ? 'selected' : '' }}>Propietario</option>
                                                             <option value="2" {{ $cargo->correspondeA == 2 ? 'selected' : '' }}>Arrendatario</option>
+                                                            <option value="3" {{ $cargo->correspondeA == 3 ? 'selected' : '' }}>Ambos</option>
                                                         </select>
                                                     </div>
                                                     <div class="col-2">
@@ -539,6 +554,8 @@
                                         <td>
                                             @if($descuento->correspondeADescuentos == 1)
                                             <span class="badge badge-soft-secondary">Propietario</span>
+                                            @elseif($descuento->correspondeADescuentos == 3)
+                                            <span class="badge badge-soft-infoNone">Ambos</span>
                                             @else
                                             <span class="badge badge-pill badge-dark">Arrendatario</span>
                                             @endif
@@ -572,6 +589,7 @@
                                                         <select name="correspondeA" class="form-control" required>
                                                             <option value="1" {{ $descuento->correspondeADescuentos == 1 ? 'selected' : '' }}>Propietario</option>
                                                             <option value="2" {{ $descuento->correspondeADescuentos == 2 ? 'selected' : '' }}>Arrendatario</option>
+                                                            <option value="3" {{ $descuento->correspondeADescuentos == 3 ? 'selected' : '' }}>Ambos</option>
                                                         </select>
                                                     </div>
                                                     <div class="col-2">
@@ -641,6 +659,38 @@
             </div>
             @endforeach
         @endif
+        {{-- Modal: elegir a qué mes del seguro de arriendo corresponde la liquidación --}}
+        <div class="modal fade" id="modalMesSeguro" tabindex="-1" role="dialog" aria-labelledby="modalMesSeguroTitulo" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content">
+                <form method="GET" id="formMesSeguro" action="#">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalMesSeguroTitulo">Seguro de arriendo</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-2"><strong id="mesSeguroPropiedad"></strong></p>
+                        <div class="form-group mb-2">
+                            <label for="mesSeguroSelect">¿Esta liquidación usa el seguro de arriendo?</label>
+                            <select class="form-control" name="mesSeguro" id="mesSeguroSelect">
+                                <option value="0">No usa seguro de arriendo</option>
+                                <option value="1">Sí, mes 1 de seguro</option>
+                                <option value="2">Sí, mes 2 de seguro</option>
+                                <option value="3">Sí, mes 3 de seguro</option>
+                            </select>
+                        </div>
+                        <small class="text-muted" id="mesSeguroSugerencia"></small>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+                        <button type="submit" class="btn btn-primary" id="mesSeguroBoton">Continuar</button>
+                    </div>
+                </form>
+                </div>
+            </div>
+        </div>
         <div class="modal fade" id="validar" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered" role="document">
                 <div class="modal-content">
@@ -720,6 +770,22 @@
         /*$(".check").on('click', function(event){
             console.log(event.target.value);
         });*/
+        $(document).on('click', '.btn-mes-seguro', function () {
+            var $a = $(this);
+            var sugerido = parseInt($a.data('sugerido'), 10) || 0;
+            $('#formMesSeguro').attr('action', $a.data('url'));
+            $('#mesSeguroSelect').val(String(parseInt($a.data('mes'), 10) || 0));
+            $('#mesSeguroPropiedad').text($a.data('propiedad'));
+            $('#mesSeguroSugerencia').text(sugerido > 0
+                ? 'Sugerencia: mes ' + sugerido + ' (meses seguidos con pago incompleto del arrendatario).'
+                : 'Sin meses impagos recientes detectados.');
+            $('#mesSeguroBoton').html($a.data('accion') === 'enviar'
+                ? '<i class="fa fa-envelope"></i> Enviar comprobante'
+                : '<i class="fa fa-print"></i> Imprimir comprobante');
+        });
+        $('#formMesSeguro').on('submit', function () {
+            setTimeout(function () { $('#modalMesSeguro').modal('hide'); }, 300);
+        });
         $("#validar").click(function(event){
             var checked = []
             $("input[name='pagos[]']:checked").each(function ()

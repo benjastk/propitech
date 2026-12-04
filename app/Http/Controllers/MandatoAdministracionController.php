@@ -45,6 +45,14 @@ class MandatoAdministracionController extends Controller
         ->join('estados', 'estados.idEstado', '=', 'mandatos_propiedad.idEstadoMandato')
         ->join('planes', 'planes.id', '=', 'mandatos_propiedad.idPlan')
         ->get();
+        foreach ($mandatosAdministracion as $mandato)
+        {
+            if(empty($mandato->tokenMandato))
+            {
+                $mandato->tokenMandato = uniqid();
+                $mandato->save();
+            }
+        }
         return view('back-office.mandatos.index', compact('user', 'mandatosAdministracion'));
     }
 
@@ -189,6 +197,14 @@ class MandatoAdministracionController extends Controller
         ->join('planes', 'planes.id', '=', 'mandatos_propiedad.idPlan')
         ->where('propiedades.id', '=', $id)
         ->get();
+        foreach ($mandatosAdministracion as $mandato)
+        {
+            if(empty($mandato->tokenMandato))
+            {
+                $mandato->tokenMandato = uniqid();
+                $mandato->save();
+            }
+        }
         $propiedad = Propiedad::where('id', $id)->first();
         return view ('back-office.mandatos.indexForProperties', compact('user', 'mandatosAdministracion', 'propiedad'));
     }
@@ -480,6 +496,130 @@ class MandatoAdministracionController extends Controller
         }
         return $pdf->download('mandato-demo.pdf');
     }
+    /**
+     * Datos de la asamblea vigente para el poder simple. Único lugar a
+     * actualizar cuando se convoque una nueva asamblea.
+     */
+    private function datosAsambleaPoderSimple()
+    {
+        return [
+            'fechaAsamblea' => '26 de septiembre de 2026',
+            'horaAsamblea' => '11:00 horas',
+        ];
+    }
+
+    /**
+     * Firma de Gustavo Cisternas (apoderado), guardada como parametro
+     * general en /parametros/firma-apoderado-asamblea. Se usa en todos los
+     * poderes simples de asamblea.
+     */
+    private function firmaApoderadoAsamblea()
+    {
+        $parametro = ParametroGeneral::obtener('FIRMA APODERADO ASAMBLEA');
+        return $parametro ? $parametro->textoValorParametro : null;
+    }
+
+    /**
+     * Mandato para el poder simple, con el numero de unidad (block) tomado
+     * en vivo desde la propiedad (mandatos_propiedad.departamentoPropiedad
+     * es una copia que puede quedar desactualizada si la propiedad se
+     * corrige despues de creado el mandato).
+     */
+    private function mandatoParaPoderSimple($columna, $valor)
+    {
+        return MandatoAdministracion::select('mandatos_propiedad.*', 'propiedades.block as blockPropiedad')
+            ->join('propiedades', 'mandatos_propiedad.idPropiedad', '=', 'propiedades.id')
+            ->where('mandatos_propiedad.'.$columna, '=', $valor)
+            ->first();
+    }
+
+    /**
+     * Descarga el poder simple para asamblea (otorgado a Gustavo Cisternas
+     * Perez, representante legal de Inversiones y Servicios Profesionales
+     * B&C SpA) del mandato indicado. Incluye la firma del propietario si ya
+     * fue firmado desde la vista externa.
+     */
+    public function descargarPoderSimpleAsamblea($id)
+    {
+        $mandato = $this->mandatoParaPoderSimple('idMandatoPropiedad', $id);
+        if(!$mandato)
+        {
+            toastr()->error('Mandato no encontrado');
+            return redirect('/mandatos');
+        }
+        $fechaHoy = Carbon::now();
+        $asamblea = $this->datosAsambleaPoderSimple();
+        $firmaApoderado = $this->firmaApoderadoAsamblea();
+        $pdf = \PDF::loadView('prints.poderSimpleAsamblea', compact('mandato', 'fechaHoy', 'asamblea', 'firmaApoderado'));
+        return $pdf->download('poder-simple-asamblea-'.$mandato->idMandatoPropiedad.'.pdf');
+    }
+
+    /**
+     * Vista externa (sin autenticación) para que el propietario firme el
+     * poder simple de asamblea a través de la URL asociada a su mandato.
+     */
+    public function firmarPoderSimpleAsamblea($token)
+    {
+        $mandato = $this->mandatoParaPoderSimple('tokenMandato', $token);
+        if(!$mandato)
+        {
+            abort(404);
+        }
+        $fechaHoy = Carbon::now();
+        $asamblea = $this->datosAsambleaPoderSimple();
+        $firmaApoderado = $this->firmaApoderadoAsamblea();
+        return view('externo.firmarPoderSimpleAsamblea', compact('mandato', 'fechaHoy', 'asamblea', 'firmaApoderado'));
+    }
+
+    /**
+     * Guarda la firma (imagen del canvas en base64) del propietario para el
+     * poder simple de asamblea.
+     */
+    public function guardarFirmaPoderSimpleAsamblea(Request $request, $token)
+    {
+        $mandato = MandatoAdministracion::where('tokenMandato', '=', $token)->first();
+        if(!$mandato)
+        {
+            abort(404);
+        }
+        if(!$mandato->fechaFirmaPoderSimpleAsamblea)
+        {
+            $request->validate([
+                'firma' => 'required|string',
+            ]);
+            $mandato->firmaPoderSimpleAsamblea = $request->firma;
+            $mandato->fechaFirmaPoderSimpleAsamblea = Carbon::now();
+            $mandato->save();
+
+            $logTransaccion = new LogTransaccion();
+            $logTransaccion->tipoTransaccion = 'Firma de Poder Simple Asamblea';
+            $logTransaccion->idUsuario = $mandato->idPropietario;
+            $logTransaccion->webclient = $request->userAgent();
+            $logTransaccion->descripcionTransaccion = 'Firma de poder simple para asamblea - Propiedad: '.$mandato->direccionPropiedad.' '.$mandato->departamentoPropiedad.
+            ' - Propietario: '.$mandato->nombrePropietario.' '.$mandato->apellidoPropietario.' Rut: '.$mandato->rutPropietario;
+            $logTransaccion->save();
+        }
+        return redirect('/firma-poder-simple/'.$token);
+    }
+
+    /**
+     * Descarga pública (vía token) del poder simple de asamblea, para que el
+     * propietario se lleve su copia firmada desde la misma vista externa.
+     */
+    public function descargarPoderSimplePublico($token)
+    {
+        $mandato = $this->mandatoParaPoderSimple('tokenMandato', $token);
+        if(!$mandato)
+        {
+            abort(404);
+        }
+        $fechaHoy = Carbon::now();
+        $asamblea = $this->datosAsambleaPoderSimple();
+        $firmaApoderado = $this->firmaApoderadoAsamblea();
+        $pdf = \PDF::loadView('prints.poderSimpleAsamblea', compact('mandato', 'fechaHoy', 'asamblea', 'firmaApoderado'));
+        return $pdf->download('poder-simple-asamblea.pdf');
+    }
+
     public function exportExcel()
     {
 		try {
@@ -522,7 +662,7 @@ class MandatoAdministracionController extends Controller
         {
             $estadosPagosMandatarios = EstadosPagosMandatarios::select('estados_pagos_mandatarios.*', 'estados.nombreEstado', 'propiedades.direccion', 'propiedades.numero', 
             'mandatos_propiedad.rutPropietario', 'users.rut', 'propiedades.block', 'mandatos_propiedad.nombrePropietario', 'mandatos_propiedad.apellidoPropietario', 
-            'mandatos_propiedad.nombreArrendatario', 'mandatos_propiedad.apellidoArrendatario', 'mandatos_propiedad.rutArrendatario', 'planes.comisionAdministracion')
+            'mandatos_propiedad.nombreArrendatario', 'mandatos_propiedad.apellidoArrendatario', 'mandatos_propiedad.rutArrendatario', 'planes.comisionAdministracion', 'mandatos_propiedad.seguroDeArriendo')
             ->join('estados', 'estados_pagos_mandatarios.idEstado', '=', 'estados.idEstado')
             ->join('mandatos_propiedad', 'estados_pagos_mandatarios.idMandatoPropiedad', '=', 'mandatos_propiedad.idMandatoPropiedad')
             ->join('planes', 'planes.id', '=', 'mandatos_propiedad.idPlan')
@@ -539,7 +679,7 @@ class MandatoAdministracionController extends Controller
         {
             $estadosPagosMandatarios = EstadosPagosMandatarios::select('estados_pagos_mandatarios.*', 'estados.nombreEstado', 'propiedades.direccion', 'propiedades.numero', 
             'mandatos_propiedad.rutPropietario', 'users.rut', 'propiedades.block', 'mandatos_propiedad.nombrePropietario', 'mandatos_propiedad.apellidoPropietario', 
-            'mandatos_propiedad.nombreArrendatario', 'mandatos_propiedad.apellidoArrendatario', 'mandatos_propiedad.rutArrendatario', 'planes.comisionAdministracion')
+            'mandatos_propiedad.nombreArrendatario', 'mandatos_propiedad.apellidoArrendatario', 'mandatos_propiedad.rutArrendatario', 'planes.comisionAdministracion', 'mandatos_propiedad.seguroDeArriendo')
             ->join('estados', 'estados_pagos_mandatarios.idEstado', '=', 'estados.idEstado')
             ->join('mandatos_propiedad', 'estados_pagos_mandatarios.idMandatoPropiedad', '=', 'mandatos_propiedad.idMandatoPropiedad')
             ->join('planes', 'planes.id', '=', 'mandatos_propiedad.idPlan')
@@ -562,7 +702,61 @@ class MandatoAdministracionController extends Controller
         $idsEstadosPago = $estadosPagosMandatarios->pluck('idEstadoPago');
         $cargosPropietario = Cargo::whereIn('idEstadoPago', $idsEstadosPago)->get()->groupBy('idEstadoPago');
         $descuentosPropietario = Descuento::whereIn('idEstadoPago', $idsEstadosPago)->get()->groupBy('idEstadoPago');
-        return view('back-office.mandatos.liquidacionInversionista', compact('estadosPagosMandatarios', 'filtro', 'anio', 'mes', 'filtroDos', 'estados', 'tipo', 'user', 'cargosPropietario', 'descuentosPropietario'));
+        $sugerenciaMesSeguro = $this->sugerirMesSeguroArriendo($estadosPagosMandatarios, (int) $mes, (int) $anio);
+        return view('back-office.mandatos.liquidacionInversionista', compact('estadosPagosMandatarios', 'filtro', 'anio', 'mes', 'filtroDos', 'estados', 'tipo', 'user', 'cargosPropietario', 'descuentosPropietario', 'sugerenciaMesSeguro'));
+    }
+    /**
+     * Sugiere a qué mes del seguro de arriendo (1, 2 o 3) corresponde cada liquidación:
+     * cuenta los meses consecutivos (hasta el mes consultado) en que el arrendatario
+     * pagó menos de lo que debía. Solo es una sugerencia; el mes se elige al imprimir/enviar.
+     */
+    private function sugerirMesSeguroArriendo($estadosPagosMandatarios, $mes, $anio)
+    {
+        $sugerencias = [];
+        $conSeguro = $estadosPagosMandatarios->where('seguroDeArriendo', 1);
+        if ($conSeguro->isEmpty() || !$mes || !$anio) {
+            return $sugerencias;
+        }
+        $hasta = Carbon::create($anio, $mes, 1)->endOfMonth();
+        $desde = Carbon::create($anio, $mes, 1)->subMonths(2)->startOfMonth();
+        $historial = EstadosPagosMandatarios::whereIn('idMandatoPropiedad', $conSeguro->pluck('idMandatoPropiedad')->unique())
+            ->whereBetween('fechaDePago', [$desde->toDateString(), $hasta->toDateString()])
+            ->get()
+            ->groupBy('idMandatoPropiedad');
+        foreach ($conSeguro as $pago) {
+            $porMes = collect($historial->get($pago->idMandatoPropiedad, []))
+                ->keyBy(function ($p) { return date('Y-m', strtotime($p->fechaDePago)); });
+            $meses = 0;
+            for ($i = 0; $i < 3; $i++) {
+                $clave = Carbon::create($anio, $mes, 1)->subMonths($i)->format('Y-m');
+                $registro = $porMes->get($clave);
+                if ($registro && $registro->montoAPagar > 0 && $registro->montoPagado < $registro->montoAPagar) {
+                    $meses++;
+                } else {
+                    break;
+                }
+            }
+            if ($meses > 0) {
+                $sugerencias[$pago->idEstadoPagoMandato] = $meses;
+            }
+        }
+        return $sugerencias;
+    }
+    /**
+     * Guarda el mes de seguro de arriendo elegido al imprimir/enviar (?mesSeguro=0..3).
+     * Si no viene el parámetro, se mantiene el valor guardado.
+     */
+    private function guardarMesSeguroArriendo(Request $request, $id)
+    {
+        if (!$request->has('mesSeguro')) {
+            return;
+        }
+        $mesSeguro = (int) $request->mesSeguro;
+        if ($mesSeguro < 0 || $mesSeguro > 3) {
+            return;
+        }
+        EstadosPagosMandatarios::where('idEstadoPagoMandato', '=', $id)
+            ->update(['mesSeguroArriendo' => $mesSeguro ?: null]);
     }
     public function comisionMandato($mes, $anio)
     {
@@ -717,11 +911,11 @@ class MandatoAdministracionController extends Controller
                                     {
                                         $cargosPropietario = Cargo::select(DB::raw("SUM(montoCargo) as cargo"))
                                             ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                            ->where('correspondeA', '=', 1)
+                                            ->whereIn('correspondeA', [1, 3])
                                             ->first();
                                         $descuentosPropietario = Descuento::select(DB::raw("SUM(montoDescuento) as descuento"))
                                             ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                            ->where('correspondeADescuentos', '=', 1)
+                                            ->whereIn('correspondeADescuentos', [1, 3])
                                             ->first();
                                         $valor = (($cargosPropietario) ? $cargosPropietario->cargo : 0) - (($descuentosPropietario) ? $descuentosPropietario->descuento : 0);
                                         if($opcion == 1)
@@ -876,11 +1070,11 @@ class MandatoAdministracionController extends Controller
                             {
                                 $cargosPropietario = Cargo::select(DB::raw("SUM(montoCargo) as cargo"))
                                     ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                    ->where('correspondeA', '=', 1)
+                                    ->whereIn('correspondeA', [1, 3])
                                     ->first();
                                 $descuentosPropietario = Descuento::select(DB::raw("SUM(montoDescuento) as descuento"))
                                     ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                    ->where('correspondeADescuentos', '=', 1)
+                                    ->whereIn('correspondeADescuentos', [1, 3])
                                     ->first();
                                 $valor = (($cargosPropietario) ? $cargosPropietario->cargo : 0) - (($descuentosPropietario) ? $descuentosPropietario->descuento : 0);
                                 if($opcion == 1)
@@ -1046,11 +1240,11 @@ class MandatoAdministracionController extends Controller
                                     {
                                         $cargosPropietario = Cargo::select(DB::raw("SUM(montoCargo) as cargo"))
                                             ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                            ->where('correspondeA', '=', 1)
+                                            ->whereIn('correspondeA', [1, 3])
                                             ->first();
                                         $descuentosPropietario = Descuento::select(DB::raw("SUM(montoDescuento) as descuento"))
                                             ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                            ->where('correspondeADescuentos', '=', 1)
+                                            ->whereIn('correspondeADescuentos', [1, 3])
                                             ->first();
                                         $valor = (($cargosPropietario) ? $cargosPropietario->cargo : 0) - (($descuentosPropietario) ? $descuentosPropietario->descuento : 0);
                                         if($opcion == 1)
@@ -1207,11 +1401,11 @@ class MandatoAdministracionController extends Controller
                             {
                                 $cargosPropietario = Cargo::select(DB::raw("SUM(montoCargo) as cargo"))
                                     ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                    ->where('correspondeA', '=', 1)
+                                    ->whereIn('correspondeA', [1, 3])
                                     ->first();
                                 $descuentosPropietario = Descuento::select(DB::raw("SUM(montoDescuento) as descuento"))
                                     ->where('idEstadoPago', '=', $estadosPagos->idEstadoPago)
-                                    ->where('correspondeADescuentos', '=', 1)
+                                    ->whereIn('correspondeADescuentos', [1, 3])
                                     ->first();
                                 $valor = (($cargosPropietario) ? $cargosPropietario->cargo : 0) - (($descuentosPropietario) ? $descuentosPropietario->descuento : 0);
                                 if($opcion == 1)
@@ -1421,8 +1615,9 @@ class MandatoAdministracionController extends Controller
 			return back();
 		}
 	}
-    public function imprimirPagoInversionista($id)
+    public function imprimirPagoInversionista(Request $request, $id)
     {
+        $this->guardarMesSeguroArriendo($request, $id);
         $estadoDePagoFinal = EstadosPagosMandatarios::select('estados_pagos_mandatarios.*', 'users.email as correo', 'users.name as nombre', 'users.apellido', 
         'propiedades.direccion', 'propiedades.numero', 'propiedades.block', 'users.numero as numeroPropietario', 'users.telefono',
         'users.rut as rutPropietario', 'comuna.nombre as nombreComuna', 'region.nombre as nombreRegion', 'planes.comisionAdministracion')
@@ -1436,10 +1631,10 @@ class MandatoAdministracionController extends Controller
         ->where('estados_pagos_mandatarios.idEstadoPagoMandato', '=', $id)
         ->first();
         $cargos = Cargo::where('idEstadoPago', $estadoDePagoFinal->idEstadoPago)
-        ->where('correspondeA', 1)
+        ->whereIn('correspondeA', [1, 3])
         ->get();
         $descuentos = Descuento::where('idEstadoPago', $estadoDePagoFinal->idEstadoPago)
-        ->where('correspondeADescuentos', 1)
+        ->whereIn('correspondeADescuentos', [1, 3])
         ->get();
         $deudas = [];
         $documentos = '';
@@ -1455,9 +1650,10 @@ class MandatoAdministracionController extends Controller
         $nombreArchivo = strtoupper($estadoDePagoFinal->direccion.' '.$estadoDePagoFinal->numero.' '.$blockPago.' '.$mesPago.' '.$anioPago).'.pdf';
         return $pdf->download($nombreArchivo);
     }
-    public function enviarComprobanteInversionista($id)
+    public function enviarComprobanteInversionista(Request $request, $id)
     {
         try {
+            $this->guardarMesSeguroArriendo($request, $id);
             $estadoPago = EstadosPagosMandatarios::where('idEstadoPagoMandato', '=', $id)->firstOrFail();
             $estadoPago->idEstado = 69;
             $estadoPago->fechaLiquidado = date("Y-m-d");

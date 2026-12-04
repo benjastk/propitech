@@ -234,6 +234,18 @@
             @endif
             </tbody>
             </table>
+            @if(!empty($estadoPagoMandato->mesSeguroArriendo))
+            <table style="width: 720px; margin-top: 12px; border: 1px solid #808080; background-color: #f2f2f2;">
+            <tbody>
+                <tr>
+                    <td style="padding: 8px; text-align: left; color: #000000; font-size: 11px;">
+                        <strong>SEGURO DE ARRIENDO &mdash; MES {{ $estadoPagoMandato->mesSeguroArriendo }}</strong><br>
+                        Este pago se realiza utilizando el seguro de arriendo y corresponde al mes {{ $estadoPagoMandato->mesSeguroArriendo }} de cobertura.
+                    </td>
+                </tr>
+            </tbody>
+            </table>
+            @endif
             <p>&nbsp;</p>
             </div>
             </div>

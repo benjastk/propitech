@@ -48,9 +48,11 @@ class EnvioPagoInversionista implements ShouldQueue
             ->where('estados_pagos_mandatarios.idEstadoPagoMandato', '=', $this->id)
             ->first();
             $cargos = Cargo::where('idEstadoPago', $estadoDePagoFinal->idEstadoPago)
-            ->where('correspondeA', 1)
+            ->whereIn('correspondeA', [1, 3])
             ->get();
-            $descuentos = Descuento::where('idEstadoPago', $estadoDePagoFinal->idEstadoPago)->get();
+            $descuentos = Descuento::where('idEstadoPago', $estadoDePagoFinal->idEstadoPago)
+            ->whereIn('correspondeADescuentos', [1, 3])
+            ->get();
             $deudas = [];
             $documentos = '';
             $estadoDePagoArrendatario = '';
