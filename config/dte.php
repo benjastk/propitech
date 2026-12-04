@@ -21,6 +21,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Módulo de facturación visible
+    |--------------------------------------------------------------------------
+    |
+    | false (por defecto): se oculta el menú "Facturación" y se bloquean la
+    | pantalla y las rutas de emisión. La configuración DTE y las consultas
+    | de datos al SII siguen disponibles.
+    |
+    */
+
+    'facturacion_habilitada' => (bool) env('DTE_FACTURACION_HABILITADA', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Datos del emisor
     |--------------------------------------------------------------------------
     |

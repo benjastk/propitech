@@ -117,12 +117,14 @@
                         <span>Mandatos Propiedades</span>
                     </a>
                 </li>
+                @if(config('dte.facturacion_habilitada'))
                 <li>
                     <a href="/facturacion" class="waves-effect">
                         <i class="bx bx-receipt"></i>
                         <span>Facturación</span>
                     </a>
                 </li>
+                @endif
                 <li>
                     <a href="/noticias" class="waves-effect">
                         <i class="bx bxs-news"></i>

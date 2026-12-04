@@ -16,6 +16,8 @@ class FacturacionController extends Controller
 {
     public function index(Request $request)
     {
+        abort_unless(config('dte.facturacion_habilitada'), 404);
+
         $user = Auth::user();
 
         $filtro = EstadosPagosMandatarios::selectRaw('year(fechaDePago) year, month(fechaDePago) month, count(*) data')

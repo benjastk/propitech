@@ -9,6 +9,17 @@ use Illuminate\Support\Facades\Storage;
 
 class DteEmisionController extends Controller
 {
+    public function __construct()
+    {
+        // Con DTE_FACTURACION_HABILITADA=false no se puede emitir ni operar
+        // DTE aunque se entre por URL. Las consultas de datos al SII
+        // (fichas de usuario y mandato) siguen disponibles.
+        $this->middleware(function ($request, $next) {
+            abort_unless(config('dte.facturacion_habilitada'), 404);
+            return $next($request);
+        })->only(['emitir', 'previsualizar', 'enviarSii', 'consultarEstado', 'descargarXml', 'actualizarDatosSii']);
+    }
+
     public function emitir(Request $request, DteEmisorService $service)
     {
         $request->validate([
