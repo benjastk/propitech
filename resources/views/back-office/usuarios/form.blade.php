@@ -117,12 +117,53 @@
     <div class="row">
         <div class="col-lg-6 col-md-6 col-sm-12">
         <label>Giro (para facturación electrónica)</label>
+            <div class="input-group">
             @if(!isset($usuario->giro))
-                <input type="text" name="giro" value="{{old('giro')}}" class="form-control" placeholder="Giro">
+                <input type="text" name="giro" id="inputGiro" value="{{old('giro')}}" class="form-control" placeholder="Giro (vacío = {{ config('dte.giro_receptor_default') }})" maxlength="255">
             @else
-                <input type="text" name="giro" value="{{ $usuario->giro }}" class="form-control" placeholder="Giro">
+                <input type="text" name="giro" id="inputGiro" value="{{ $usuario->giro }}" class="form-control" placeholder="Giro (vacío = {{ config('dte.giro_receptor_default') }})" maxlength="255">
             @endif
+                <div class="input-group-append">
+                    <button type="button" class="btn btn-outline-primary" id="btnConsultarGiroSii" data-url="{{ url('/dte/contribuyente') }}"><i class="fa fa-search"></i> Consultar en SII</button>
+                </div>
+            </div>
+            <small id="giroSiiInfo" class="form-text text-muted"></small>
         </div>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var btn = document.getElementById('btnConsultarGiroSii');
+                if (!btn) return;
+                btn.addEventListener('click', function () {
+                    var rutInput = document.querySelector('input[name="rut"]');
+                    var info = document.getElementById('giroSiiInfo');
+                    var rut = rutInput ? rutInput.value.trim() : '';
+                    if (!rut) { info.className = 'form-text text-danger'; info.textContent = 'Ingrese primero el RUT.'; return; }
+                    btn.disabled = true;
+                    info.className = 'form-text text-muted';
+                    info.textContent = 'Consultando al SII (puede tardar hasta 20 segundos)...';
+                    fetch(btn.dataset.url + '/' + encodeURIComponent(rut), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+                        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                        .then(function (res) {
+                            if (!res.ok) throw new Error(res.j.error || res.j.message || 'Error al consultar.');
+                            var d = res.j;
+                            var razon = document.querySelector('input[name="razonSocialFactura"]');
+                            if (d.giro) {
+                                document.getElementById('inputGiro').value = d.giro;
+                                info.className = 'form-text text-success';
+                                info.textContent = 'SII: ' + (d.razonSocial || '') + ' · actividad: ' + d.actividades[0].glosa + '. Guarde el formulario para confirmar.';
+                            } else {
+                                info.className = 'form-text text-warning';
+                                info.textContent = 'SII: ' + (d.razonSocial || 'RUT') + ' no tiene inicio de actividades; se facturará con giro "{{ config('dte.giro_receptor_default') }}".';
+                            }
+                            if (razon && !razon.value && d.razonSocial && d.actividades.length && /SPA|LTDA|S\.A|LIMITADA|SOCIEDAD|EIRL/i.test(d.razonSocial)) {
+                                razon.value = d.razonSocial;
+                            }
+                        })
+                        .catch(function (e) { info.className = 'form-text text-danger'; info.textContent = e.message; })
+                        .finally(function () { btn.disabled = false; });
+                });
+            });
+        </script>
         <div class="col-lg-6 col-md-6 col-sm-12">
         <label>Razón social (solo si es distinta de nombre y apellido)</label>
             @if(!isset($usuario->razonSocialFactura))

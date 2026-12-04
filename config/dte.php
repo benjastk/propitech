@@ -10,7 +10,10 @@ return [
     | 'certificacion' apunta a los servidores de prueba del SII (Maullín) y
     | debe usarse mientras no se tenga un CAF de producción. 'produccion'
     | apunta a los servidores reales (Palena) y emite documentos tributarios
-    | válidos y definitivos.
+    | válidos y definitivos. 'simulacion' emite, timbra y firma de verdad
+    | pero nunca se conecta al SII: el envío solo valida el sobre contra el
+    | esquema oficial y asigna un Track ID ficticio (SIM-...). Se usa con
+    | credenciales de prueba: php artisan dte:generar-credenciales-prueba
     |
     */
 
@@ -55,6 +58,33 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'max_lineas_agrupada' => 10,
+    /*
+    |--------------------------------------------------------------------------
+    | Giro del receptor por defecto
+    |--------------------------------------------------------------------------
+    |
+    | Se usa cuando el propietario no tiene giro (personas naturales sin
+    | inicio de actividades). Máximo 40 caracteres.
+    |
+    */
+
+    'giro_receptor_default' => env('DTE_GIRO_RECEPTOR_DEFAULT', 'PARTICULAR'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | API Gateway (apigateway.cl) — consulta de giro por RUT
+    |--------------------------------------------------------------------------
+    */
+
+    'apigateway' => [
+        'url' => env('APIGATEWAY_URL', 'https://app.apigateway.cl'),
+        'token' => env('APIGATEWAY_TOKEN'),
+        // Las credenciales del Portal MiPyme (para traer la dirección del
+        // receptor) se cargan en /dte/configuracion y se guardan
+        // encriptadas en dte_credenciales_sii, no aquí.
+    ],
+
+    // El esquema del SII (DTE_v10.xsd) permite hasta 60 líneas de Detalle.
+    'max_lineas_agrupada' => 60,
 
 ];

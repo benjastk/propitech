@@ -16,8 +16,33 @@ class DteConfiguracionController extends Controller
         $user = Auth::user();
         $certificadoActivo = DteCertificado::where('activo', 1)->latest()->first();
         $foliosActivos = DteFolio::where('activo', 1)->orderBy('tipoDte')->get();
+        $credencialSii = \App\DteCredencialSii::activa();
 
-        return view('back-office.dte.configuracion', compact('user', 'certificadoActivo', 'foliosActivos'));
+        return view('back-office.dte.configuracion', compact('user', 'certificadoActivo', 'foliosActivos', 'credencialSii'));
+    }
+
+    public function storeCredencialSii(Request $request)
+    {
+        $request->validate([
+            'rut' => 'required|string|max:12',
+            'clave' => 'required|string|max:100',
+        ]);
+
+        $rut = \App\Services\Dte\ContribuyenteSiiService::normalizarRut($request->input('rut'));
+        if (!\App\Services\Dte\ContribuyenteSiiService::rutValido($rut)) {
+            toastr()->error("El RUT {$rut} no es válido.");
+            return back();
+        }
+
+        \App\DteCredencialSii::where('activo', 1)->update(['activo' => 0]);
+        \App\DteCredencialSii::create([
+            'rut' => $rut,
+            'claveEncriptada' => Crypt::encryptString($request->input('clave')),
+            'activo' => 1,
+        ]);
+
+        toastr()->success("Credenciales del Portal MiPyme guardadas para el RUT {$rut}.");
+        return back();
     }
 
     public function storeCertificado(Request $request)
@@ -60,7 +85,7 @@ class DteConfiguracionController extends Controller
         ]);
 
         $xmlCaf = file_get_contents($request->file('caf')->getRealPath());
-        $Folios = new \sasco\LibreDTE\Sii\Folios($xmlCaf);
+        $Folios = \App\Services\Dte\DteEmisorService::cargarFolios($xmlCaf);
 
         if (!$Folios->getCaf()) {
             $errores = [];

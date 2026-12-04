@@ -118,6 +118,12 @@
                     </a>
                 </li>
                 <li>
+                    <a href="/facturacion" class="waves-effect">
+                        <i class="bx bx-receipt"></i>
+                        <span>Facturación</span>
+                    </a>
+                </li>
+                <li>
                     <a href="/noticias" class="waves-effect">
                         <i class="bx bxs-news"></i>
                         <span>Publicaciones</span>

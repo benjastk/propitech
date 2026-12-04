@@ -108,6 +108,8 @@ class MandatoAdministracionController extends Controller
             $nuevoMandato = new MandatoAdministracion();
             $nuevoMandato->notarizado = 0;
             $nuevoMandato->fill($request->all());
+            // Facturar a otra persona: vacío = al propietario; se guarda normalizado.
+            $nuevoMandato->rutFacturacion = trim((string) $request->rutFacturacion) !== '' ? \App\Services\Dte\ContribuyenteSiiService::normalizarRut($request->rutFacturacion) : null;
             $nuevoMandato->idPropietario = $propietario->id;
             $nuevoMandato->tokenMandato = uniqid();
             $nuevoMandato->conTraspaso = 0;
@@ -259,6 +261,8 @@ class MandatoAdministracionController extends Controller
             $propietario = User::where('rut', '=', $request->rutPropietario)->first();
             $actualizarMandato = MandatoAdministracion::where('idMandatoPropiedad', $id)->first();
             $actualizarMandato->fill($request->all());
+            // Facturar a otra persona: vacío = al propietario; se guarda normalizado.
+            $actualizarMandato->rutFacturacion = trim((string) $request->rutFacturacion) !== '' ? \App\Services\Dte\ContribuyenteSiiService::normalizarRut($request->rutFacturacion) : null;
             $actualizarMandato->idPropietario = $propietario->id;
             $actualizarMandato->idEstadoMandato = $request->idEstadoMandato;
             $actualizarMandato->porcentajeComision = (float) str_replace(['.', ','], ['', '.'], $planElegido->comisionAdministracion);
@@ -669,7 +673,7 @@ class MandatoAdministracionController extends Controller
             ->join('propiedades', 'mandatos_propiedad.idPropiedad', '=', 'propiedades.id')
             ->join('users', 'mandatos_propiedad.idPropietario', '=', 'users.id')
             ->leftjoin('contratos_arriendos', 'estados_pagos_mandatarios.idContrato', '=', 'contratos_arriendos.idContratoArriendo')
-            ->whereIn('estados_pagos_mandatarios.idEstado', [69, 67])
+            ->whereIn('estados_pagos_mandatarios.idEstado', array_filter([69, 67, Estado::where('nombreEstado', 'FACTURADO')->value('idEstado')]))
             ->whereMonth('estados_pagos_mandatarios.fechaDePago', '=', $mes)
             ->whereYear('estados_pagos_mandatarios.fechaDePago', '=', $anio)
             ->orderBy('users.name', 'ASC')

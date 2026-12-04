@@ -172,16 +172,6 @@
                         @endif
                     </div>
                 </div>
-                @if($tipo == 1)
-                <div class="row mt-2">
-                    <div class="col-sm-3">
-                        <button type="button" id="btnFacturarIndividual" style="width: 100%;" class="btn btn-block btn-info btn-sm"><i class="fa fa-file-invoice-dollar"></i> Emitir factura individual</button>
-                    </div>
-                    <div class="col-sm-3">
-                        <button type="button" id="btnFacturarAgrupada" style="width: 100%;" class="btn btn-block btn-dark btn-sm"><i class="fa fa-layer-group"></i> Emitir factura agrupada</button>
-                    </div>
-                </div>
-                @endif
                 <div class="row">
                     <div class="col-lg-12">
                         <div class="card">
@@ -209,7 +199,6 @@
                                                 <th>Monto A Liquidar Propietario</th>
                                                 <th>Estado</th>
                                                 <th>Fecha liquidado</th>
-                                                <th>DTE</th>
                                                 <th>Acciones</th>
                                             </tr>
                                         </thead>
@@ -220,11 +209,10 @@
                                         @if($estadosPagosMandatarios != null)
                                         @foreach ($estadosPagosMandatarios as $estadosDePagos)
                                             <tr>
-                                            <td>
-                                            @if($tipo == 2 && $estadosDePagos->nombreEstado == 'NO LIQUIDADO')
-                                            <input type="checkbox" id="pagos[]" name="pagos[]" class="check" value="{{ $estadosDePagos->idEstadoPagoMandato }}" >
+                                            @if($tipo == 2)
+                                            <td>@if($estadosDePagos->nombreEstado == 'NO LIQUIDADO')<input type="checkbox" id="pagos[]" name="pagos[]" class="check" value="{{ $estadosDePagos->idEstadoPagoMandato }}" >
+                                            @endif</td>
                                             @endif
-                                            </td>
                                             <!--<td>{{ $estadosDePagos->idEstadoPagoMandato}}</td>-->
                                             <td>{{ $estadosDePagos->rutPropietario}}</td>
                                             <td>{{ $estadosDePagos->nombrePropietario}} {{$estadosDePagos->apellidoPropietario}}</td>
@@ -244,13 +232,6 @@
                                             <td>{{ number_format($estadosDePagos->montoALiquidarPropietario, 0, '', '.')}}</td>
                                             <td>{{ $estadosDePagos->nombreEstado }}</td>
                                             <td>{{ $estadosDePagos->fechaLiquidado}}</td>
-                                            <td class="text-center">
-                                            @if($estadosDePagos->idDteDocumento)
-                                                <a href="{{ route('dte.descargarXml', $estadosDePagos->idDteDocumento) }}"><span class="badge badge-success">Facturado</span></a>
-                                            @elseif($tipo == 1 && $estadosDePagos->nombreEstado == 'VALIDADO' && $estadosDePagos->montoComision > 0)
-                                                <input type="checkbox" name="facturar[]" class="check-facturar" value="{{ $estadosDePagos->idEstadoPagoMandato }}" data-rut="{{ $estadosDePagos->rutPropietario }}">
-                                            @endif
-                                            </td>
                                             <td>
                                             @if($estadosDePagos->nombreEstado == "NO LIQUIDADO" )
                                             <div class="dropdown" style="text-align: right;">
@@ -285,19 +266,6 @@
                                                 <a class="dropdown-item btn-mes-seguro" href="#" data-toggle="modal" data-target="#modalMesSeguro" data-accion="imprimir" data-url="/mandatos/imprimir-estado-pago-inversionista/{{$estadosDePagos->idEstadoPagoMandato}}" data-mes="{{ $estadosDePagos->mesSeguroArriendo ?? ($sugerenciaMesSeguro[$estadosDePagos->idEstadoPagoMandato] ?? 0) }}" data-sugerido="{{ $sugerenciaMesSeguro[$estadosDePagos->idEstadoPagoMandato] ?? 0 }}" data-propiedad="{{ $estadosDePagos->direccion }} {{ $estadosDePagos->numero }} {{ $estadosDePagos->block }}"><i class="fa fa-print"></i> Imprimir Comprobante A Inversionista</a>
                                                 @else
                                                 <a class="dropdown-item" href="/mandatos/imprimir-estado-pago-inversionista/{{$estadosDePagos->idEstadoPagoMandato}}"><i class="fa fa-print"></i> Imprimir Comprobante A Inversionista</a>
-                                                @endif
-                                                @if($estadosDePagos->idDteDocumento)
-                                                <a class="dropdown-item" href="{{ route('dte.descargarXml', $estadosDePagos->idDteDocumento) }}"><i class="fa fa-file-code"></i> Descargar XML DTE</a>
-                                                <form method="POST" action="{{ route('dte.consultarEstado', $estadosDePagos->idDteDocumento) }}" style="display:inline">
-                                                    @csrf
-                                                    <button type="submit" class="dropdown-item"><i class="fa fa-sync"></i> Consultar estado SII</button>
-                                                </form>
-                                                @elseif($estadosDePagos->nombreEstado == 'VALIDADO' && $estadosDePagos->montoComision > 0)
-                                                <form method="POST" action="{{ route('dte.emitir') }}" style="display:inline" onsubmit="return confirm('¿Emitir factura por la comisión de este registro?');">
-                                                    @csrf
-                                                    <input type="hidden" name="ids[]" value="{{ $estadosDePagos->idEstadoPagoMandato }}">
-                                                    <button type="submit" class="dropdown-item"><i class="fa fa-file-invoice-dollar"></i> Emitir factura</button>
-                                                </form>
                                                 @endif
                                                 </div>
                                             </div>
@@ -714,29 +682,6 @@
                 </div>
             </div>
         </div>
-        <div class="modal fade" id="facturar" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered" role="document">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title" id="facturarModalTitle">Emitir factura</h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                        </button>
-                    </div>
-                    <div class="modal-body" id="facturarModalBody">
-                        <strong style="color: red">*Se emitirá un DTE real por la comisión seleccionada. Esta acción no se puede deshacer.</strong>
-                    </div>
-                    <div class="modal-footer">
-                        <form method="POST" action="{{ route('dte.emitir') }}" id="formFacturar">
-                        @csrf
-                            <div id="idsAFacturarContainer"></div>
-                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
-                            <button type="submit" class="btn btn-success">Emitir factura</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
         <!-- End Page-content -->
         <footer class="footer">
             <div class="container-fluid">
@@ -793,43 +738,6 @@
                 checked.push(parseInt($(this).val()));
             });
             $('#pagosAenviar').val(checked);
-        });
-
-        function abrirModalFacturar(ids) {
-            var html = '';
-            ids.forEach(function (id) {
-                html += '<input type="hidden" name="ids[]" value="' + id + '">';
-            });
-            $('#idsAFacturarContainer').html(html);
-            $('#facturar').modal('show');
-        }
-
-        $('#btnFacturarIndividual').click(function () {
-            var checked = $("input[name='facturar[]']:checked");
-            if (checked.length !== 1) {
-                toastr.error('Debe seleccionar exactamente un registro para emitir una factura individual.');
-                return;
-            }
-            abrirModalFacturar([parseInt(checked.val())]);
-        });
-
-        $('#btnFacturarAgrupada').click(function () {
-            var checked = $("input[name='facturar[]']:checked");
-            if (checked.length < 2 || checked.length > 10) {
-                toastr.error('Debe seleccionar entre 2 y 10 registros para emitir una factura agrupada.');
-                return;
-            }
-            var ruts = {};
-            var ids = [];
-            checked.each(function () {
-                ruts[$(this).data('rut')] = true;
-                ids.push(parseInt($(this).val()));
-            });
-            if (Object.keys(ruts).length > 1) {
-                toastr.error('Todos los registros seleccionados deben ser del mismo propietario (RUT).');
-                return;
-            }
-            abrirModalFacturar(ids);
         });
 	});
 </script>

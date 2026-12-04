@@ -172,6 +172,41 @@
             @endif
         </div>
         <small class="col-lg-12 text-muted">Giro y razón social se editan en la ficha del Usuario (propietario); aquí se autocompletan al ingresar el RUT.</small>
+        <div class="form-group col-lg-6 col-md-6 col-sm-12 mt-2">
+            <label>Facturar a otra persona (RUT) <small class="text-muted">opcional: vacío = se factura al propietario</small></label>
+            <div class="input-group">
+                <input type="text" id="rutFacturacion" name="rutFacturacion" class="form-control" placeholder="12345678-9"
+                       value="{{ old('rutFacturacion', $mandato->rutFacturacion ?? '') }}" data-url="{{ url('/dte/usuario-facturacion') }}">
+                <div class="input-group-append">
+                    <button type="button" class="btn btn-outline-primary" id="btnBuscarRutFacturacion"><i class="fa fa-search"></i> Buscar</button>
+                </div>
+            </div>
+            <small id="rutFacturacionInfo" class="form-text text-muted">La persona debe estar registrada en Usuarios; sus datos de facturación se toman del SII.</small>
+        </div>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var input = document.getElementById('rutFacturacion');
+                var info = document.getElementById('rutFacturacionInfo');
+                if (!input) return;
+                function buscar() {
+                    var rut = input.value.trim();
+                    if (!rut) { info.className = 'form-text text-muted'; info.textContent = 'Se facturará al propietario.'; return; }
+                    info.className = 'form-text text-muted'; info.textContent = 'Buscando...';
+                    fetch(input.dataset.url + '/' + encodeURIComponent(rut), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+                        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                        .then(function (res) {
+                            if (!res.ok) throw new Error(res.j.error || res.j.message || 'Error al buscar.');
+                            input.value = res.j.rut;
+                            info.className = 'form-text text-success';
+                            info.textContent = 'Se facturará a: ' + res.j.nombre + ' (' + res.j.rut + ').';
+                        })
+                        .catch(function (e) { info.className = 'form-text text-danger'; info.textContent = e.message; });
+                }
+                document.getElementById('btnBuscarRutFacturacion').addEventListener('click', buscar);
+                input.addEventListener('change', buscar);
+                if (input.value.trim()) buscar();
+            });
+        </script>
         <div class="form-group col-lg-6 col-md-6 col-sm-12">
             <label>Direccion</label>
             @if(!isset( $mandato->direccionPropietario))

@@ -93,6 +93,38 @@
                     </div>
                 </div>
 
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Credenciales Portal MiPyme (SII)</h5>
+                                <p class="text-muted small">
+                                    RUT y clave tributaria de una persona con acceso a la empresa en el Portal MiPyme de sii.cl.
+                                    Se usan solo para traer desde el SII la dirección y comuna de los receptores de factura.
+                                    La clave se guarda encriptada.
+                                </p>
+                                @if($credencialSii)
+                                    <p>Cargadas para el RUT <strong>{{ $credencialSii->rut }}</strong> el {{ $credencialSii->created_at->format('d-m-Y H:i') }}.</p>
+                                @else
+                                    <p class="text-warning">Sin credenciales: la dirección del receptor se toma del mandato.</p>
+                                @endif
+                                <form action="{{ route('dte.configuracion.credencialSii') }}" method="POST" autocomplete="off">
+                                    @csrf
+                                    <div class="form-group">
+                                        <label>RUT de la persona</label>
+                                        <input type="text" name="rut" class="form-control" placeholder="11111111-1" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Clave tributaria</label>
+                                        <input type="password" name="clave" class="form-control" autocomplete="new-password" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">Guardar credenciales</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
             </div>
         </div>
         <footer class="footer">

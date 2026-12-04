@@ -233,12 +233,18 @@ Route::prefix('mantenciones')->group(function () {
     Route::get('/', 'MantencionPropiedadController@index');
     Route::post('/guardar-mantencion', 'MantencionPropiedadController@save');
 });
-Route::prefix('dte')->group(function () {
+Route::get('/facturacion', 'FacturacionController@index')->middleware('auth')->name('facturacion.index');
+Route::prefix('dte')->middleware('auth')->group(function () {
     Route::get('/configuracion', 'DteConfiguracionController@index')->name('dte.configuracion');
     Route::post('/configuracion/certificado', 'DteConfiguracionController@storeCertificado')->name('dte.configuracion.certificado');
     Route::post('/configuracion/caf', 'DteConfiguracionController@storeCaf')->name('dte.configuracion.caf');
+    Route::post('/configuracion/credencial-sii', 'DteConfiguracionController@storeCredencialSii')->name('dte.configuracion.credencialSii');
 
     Route::post('/emitir', 'DteEmisionController@emitir')->name('dte.emitir');
+    Route::post('/previsualizar', 'DteEmisionController@previsualizar')->name('dte.previsualizar');
+    Route::get('/contribuyente/{rut}', 'DteEmisionController@consultarContribuyente')->name('dte.contribuyente');
+    Route::get('/usuario-facturacion/{rut}', 'DteEmisionController@buscarUsuarioFacturacion')->name('dte.usuarioFacturacion');
+    Route::post('/contribuyente/{rut}/actualizar', 'DteEmisionController@actualizarDatosSii')->name('dte.actualizarDatosSii');
     Route::post('/{id}/enviar-sii', 'DteEmisionController@enviarSii')->name('dte.enviarSii');
     Route::post('/{id}/consultar-estado', 'DteEmisionController@consultarEstado')->name('dte.consultarEstado');
     Route::get('/{id}/xml', 'DteEmisionController@descargarXml')->name('dte.descargarXml');
